@@ -15,15 +15,23 @@ function configurarRegistre() {
   asegurarComentaris(ss);
   asegurarAvalAlumnes(ss);
   asegurarRespostes(ss);
+  asegurarObsVeu(ss);
+  asegurarTranscripcions(ss);
+  asegurarCapacitats(ss);
+  asegurarPlantillesGuio(ss);
   netejarFullDefecte(ss);
 }
 
 // Executa aquesta funció UN COP manualment des de l'editor (desplegable de funcions > autoritzarTot
 // > Executar ▶) per forçar que Google et demani autoritzar TOTS els permisos que fa servir
-// l'app (Sheets, Classroom, Drive i enviar correu) en una sola finestra.
+// l'app (Sheets, Classroom, Drive, enviar correu i connectar amb Gemini) en una sola finestra.
 function autoritzarTot() {
   var ss = obrirFull();
   Logger.log('Sheets OK: ' + ss.getName());
+
+  // Gravadora: permís per connectar amb serveis externs (Gemini)
+  UrlFetchApp.fetch('https://generativelanguage.googleapis.com/', { muteHttpExceptions: true });
+  Logger.log('Connexió externa OK');
 
   var cursos = Classroom.Courses.list({ pageSize: 1 });
   Logger.log('Classroom OK: ' + ((cursos.courses || []).length) + ' curs(os) de prova llegit(s)');
@@ -32,8 +40,15 @@ function autoritzarTot() {
 
   var correuPropi = Session.getActiveUser().getEmail();
   MailApp.sendEmail(correuPropi, 'Avaluador Docent: autorització completada',
-      'Si reps aquest correu, els permisos de Google Sheets, Classroom, Drive i correu ja estan autoritzats correctament.');
+      'Si reps aquest correu, els permisos de Google Sheets, Classroom, Drive, correu i connexió externa ja estan autoritzats correctament.');
   Logger.log('Mail OK: correu de prova enviat a ' + correuPropi + ' (quota restant: ' + MailApp.getRemainingDailyQuota() + ')');
+}
+
+// Gravadora d'observacions: comprova que la clau de Gemini (propietat GEMINI_API_KEY) funciona.
+// Al registre ha de sortir "Gemini OK".
+function provaGemini() {
+  var r = geminiGenerar([{ text: 'Respon només: OK' }], null);
+  Logger.log('Gemini OK (' + modelGemini() + '): ' + r);
 }
 
 // ============ ARQUITECTURA I ACCÉS ============
@@ -54,6 +69,10 @@ var NOM_HISTORIAL = "🗄 Historial";
 var NOM_COMENTARIS = "💬 Comentaris";
 var NOM_AVAL_ALUMNES = "🔑 Avaluació alumnes";
 var NOM_RESPOSTES = "📝 Respostes alumnes";
+var NOM_OBS_VEU = "🎙 Observacions";
+var NOM_TRANSCRIPCIONS = "🎙 Transcripcions";
+var NOM_CAPACITATS = "🎯 Capacitats";
+var NOM_PLANTILLES_GUIO = "🎙 Plantilles guió";
 
 var COLOR_CAPCALERA = "#4f46e5";
 var DESDOBLAMENT_GENERAL = "General";
@@ -184,7 +203,11 @@ var ACCIONS = {
   crearInformePdf: function(p) { return crearInformePdf(p.curs, p.modul, p.classe, p.desdoblament, p.sessioAvaluada); },
   desarDesdoblaments: function(p) { return ambBloqueig(function() { return desarDesdoblaments(p.classe, p.assignacions); }); },
   desarComentaris: function(p) { return ambBloqueig(function() { return desarComentaris(p.comentaris); }); },
-  importarAlumnesClassroom: function(p) { return ambBloqueig(function() { return importarAlumnesClassroom(p.courseId, p.curs, p.classe, p.desdoblament); }); }
+  importarAlumnesClassroom: function(p) { return ambBloqueig(function() { return importarAlumnesClassroom(p.courseId, p.curs, p.classe, p.desdoblament); }); },
+  // Gravadora d'observacions (la crida a Gemini es fa fora del bloqueig; només l'escriptura el fa servir)
+  gravadoraEstat: function(p) { return gravadoraEstat(p); },
+  gravadoraProcessar: function(p) { return gravadoraProcessar(p); },
+  gravadoraPlantilles: function(p) { comprovarTokenGravadora(p.token); return ambBloqueig(function() { return sincronitzarPlantillesGuio(p.plantilles); }); }
 };
 
 // Evita que dues escriptures simultànies (dos professors, dues pestanyes) es trepitgin
@@ -1737,6 +1760,323 @@ function enviarCorreus(p) {
            resultats: obtenirResultatsSessio(p.curs, p.modul, p.classe, p.desdoblament, p.sessioAvaluada) };
 }
 
+// ============ GRAVADORA D'OBSERVACIONS (veu → Gemini → full) ============
+// El professor grava des de la pestanya «Gravar» (o amb el micròfon de la vista Avaluar). L'àudio arriba aquí
+// en base64, Gemini el transcriu i n'extreu una observació per alumne i capacitat clau. Es desa a
+// «🎙 Observacions» i «🎙 Transcripcions», i la pàgina afegeix el text a les observacions de cada alumne.
+//
+// Propietats de l'script (Configuració del projecte → Propietats de l'script):
+//   GEMINI_API_KEY   (obligatòria) clau de https://aistudio.google.com/apikey
+//   GEMINI_MODEL     (opcional)    per defecte GEMINI_MODEL_DEFECTE
+//   GRAVADORA_TOKEN  (opcional)    si hi és, la pàgina l'ha de tenir (Gravar → Opcions) per poder fer servir Gemini
+
+var GEMINI_MODEL_DEFECTE = 'gemini-3.5-flash';
+var GEMINI_LIMIT_INLINE = 14 * 1024 * 1024; // àudios més grans es pugen amb la Files API de Gemini
+
+var CAPCALERA_OBS_VEU = ["Data", "Hora", "Curs", "Mòdul", "Classe", "Desdobl.", "Sessió avaluada", "Alumne",
+    "Nom", "Cognoms", "ID alumne", "Grup treball", "Rol", "Codi CC", "Capacitat", "Tipus", "Nivell (1-4)",
+    "Observació", "Acció proposada", "ID àudio", "Altres punts del guió"];
+var OV = { DATA: 0, HORA: 1, CURS: 2, MODUL: 3, CLASSE: 4, DESD: 5, SESSIO: 6, ALUMNE: 7, NOM: 8, COGNOMS: 9, ID: 10,
+    GRUP: 11, ROL: 12, CODI: 13, CAPACITAT: 14, TIPUS: 15, NIVELL: 16, OBS: 17, ACCIO: 18, AUDIO: 19, ALTRES: 20 };
+var CAPCALERA_TRANSCRIPCIONS = ["Data", "Hora", "Curs", "Mòdul", "Classe", "Desdobl.", "Sessió avaluada",
+    "Durada (s)", "Transcripció", "Resum", "ID àudio", "Guió utilitzat"];
+var TR = { AUDIO: 10 };
+var CAPCALERA_CAPACITATS = ["Codi", "Capacitat"];
+var CAPACITATS_INICIALS = [
+  ['c1.1', 'Terminis'], ['c1.2', 'Format de centre'], ['c1.3', 'Planificació'],
+  ['c2.1', 'Innovar'], ['c2.2', 'Aportar idees'], ['c2.3', 'Decidir'], ['c2.4', 'Lideratge'],
+  ['c3.1', 'Puntualitat'], ['c3.2', 'Implicació'], ['c3.3', 'Material'], ['c3.4', 'Normativa'], ['c3.5', 'Equipació'],
+  ['c4.1', 'Superar dificultats'], ['c4.2', 'Autonomia'], ['c4.3', 'Autoavaluació'], ['c4.4', 'Saber estar'],
+  ['c5.1', 'El meu rol'], ['c5.2', 'Motivar'], ['c5.3', 'Rúbrica'], ['c5.4', 'El temps'], ['c5.5', 'Mediar'],
+  ['c6.1', 'Atenció'], ['c6.2', 'Empatia'], ['c6.3', 'Escoltar'], ['c6.4', 'Comunicar'], ['c6.5', 'Valorar amb respecte'],
+  ['c7.1', 'Raonar'], ['c7.2', 'Fonts fiables'], ['c7.3', 'Resoldre']
+];
+var CAPCALERA_PLANTILLES_GUIO = ["Nom", "Punts del guió", "Exemple", "Actualitzada", "Esborrada", "ID", "Dades (no editar)"];
+var TIPUS_OBSERVACIO = ['fortalesa', 'a millorar', 'incidència'];
+
+function propietat(nom) {
+  try { return PropertiesService.getScriptProperties().getProperty(nom) || ''; } catch (err) { return ''; }
+}
+
+function modelGemini() { return propietat('GEMINI_MODEL') || GEMINI_MODEL_DEFECTE; }
+
+function clauGemini() {
+  var k = propietat('GEMINI_API_KEY');
+  if (!k) throw new Error('Falta la clau de Gemini: posa GEMINI_API_KEY a les propietats de l\'script (Apps Script → Configuració del projecte).');
+  return k;
+}
+
+function comprovarTokenGravadora(token) {
+  var esperat = propietat('GRAVADORA_TOKEN');
+  if (esperat && txt(token) !== esperat) throw new Error('Token de la gravadora incorrecte. Posa\'l a Gravar → Opcions.');
+}
+
+function llegirCapacitats() {
+  return llegirFiles(asegurarCapacitats(obrirFull()), 2)
+      .map(function(f) { return { codi: txt(f[0]), nom: txt(f[1]) }; })
+      .filter(function(c) { return c.codi || c.nom; });
+}
+
+// Estat per a la pàgina: si Gemini està configurat, si cal token i la llista de capacitats clau
+function gravadoraEstat(p) {
+  var tokenRequerit = !!propietat('GRAVADORA_TOKEN');
+  var tokenOk = !tokenRequerit || txt(p && p.token) === propietat('GRAVADORA_TOKEN');
+  return { versio: 1, teClau: !!propietat('GEMINI_API_KEY'), model: modelGemini(), tokenRequerit: tokenRequerit, tokenOk: tokenOk,
+    capacitats: tokenOk ? llegirCapacitats() : [] };
+}
+
+// p = { token, id, mime, audio (base64), recordedAt, duration,
+//       context: { curs, modul, classe, desdoblament, sessio, notes, guio } }
+function gravadoraProcessar(p) {
+  comprovarTokenGravadora(p.token);
+  var id = txt(p.id);
+  if (!id || !p.audio) throw new Error('Petició incompleta: falta l\'àudio.');
+  var ctx = p.context || {};
+  // Si la pàgina reintenta un enviament que ja es va processar, es tornen les mateixes observacions
+  var ja = observacionsDeLAudio(id);
+  if (ja) return ja;
+
+  var alumnes = txt(ctx.classe) ? obtenirAlumnes(txt(ctx.classe), txt(ctx.desdoblament) || DESDOBLAMENT_GENERAL) : [];
+  var capacitats = llegirCapacitats();
+  var quan = p.recordedAt ? new Date(p.recordedAt) : new Date();
+  if (isNaN(quan.getTime())) quan = new Date();
+  var mime = txt(p.mime || 'audio/webm').split(';')[0] || 'audio/webm';
+
+  var bytes = Utilities.base64Decode(p.audio);
+  var parts = [{ text: promptGravadora(ctx, quan, capacitats, alumnes) }];
+  parts.push(bytes.length > GEMINI_LIMIT_INLINE
+      ? { file_data: { mime_type: mime, file_uri: pujarAGemini(bytes, mime) } }
+      : { inline_data: { mime_type: mime, data: p.audio } });
+  var dades = parsejarJsonGemini(geminiGenerar(parts, esquemaGravadora()));
+  var observacions = normalitzarObservacions(dades.observacions, alumnes, capacitats);
+
+  return ambBloqueig(function() {
+    var repetit = observacionsDeLAudio(id);
+    if (repetit) return repetit;
+    var ss = obrirFull();
+    var data = Utilities.formatDate(quan, Session.getScriptTimeZone(), 'dd/MM/yyyy');
+    var hora = Utilities.formatDate(quan, Session.getScriptTimeZone(), 'HH:mm');
+    var base = [data, hora, txt(ctx.curs), txt(ctx.modul), txt(ctx.classe), txt(ctx.desdoblament), txt(ctx.sessio)];
+    if (observacions.length) {
+      afegirFiles(asegurarObsVeu(ss), observacions.map(function(o) {
+        var a = o.alumne || {};
+        return base.concat([o.alumne ? (a.nom + ' ' + a.cognoms).trim() : o.nomDit, a.nom || '', a.cognoms || '', a.id || '',
+          o.grupTreball, o.rol, o.codi, o.capacitat, o.tipus, o.nivell === null ? '' : o.nivell, o.observacio, o.accio, id, o.altres]);
+      }), CAPCALERA_OBS_VEU.length);
+    }
+    afegirFiles(asegurarTranscripcions(ss), [base.concat([Number(p.duration) || '', txt(dades.transcripcio),
+      txt(dades.resum), id, txt(ctx.guio)])], CAPCALERA_TRANSCRIPCIONS.length);
+    return { id: id, resum: txt(dades.resum), observacions: observacions, duplicat: false };
+  });
+}
+
+// Observacions ja desades d'un àudio (o null si encara no s'ha processat)
+function observacionsDeLAudio(id) {
+  var ss = obrirFull();
+  var trans = llegirFiles(asegurarTranscripcions(ss), CAPCALERA_TRANSCRIPCIONS.length);
+  var fila = null;
+  trans.forEach(function(f) { if (txt(f[TR.AUDIO]) === id) fila = f; });
+  if (!fila) return null;
+  var observacions = llegirFiles(asegurarObsVeu(ss), CAPCALERA_OBS_VEU.length)
+      .filter(function(f) { return txt(f[OV.AUDIO]) === id; })
+      .map(function(f) {
+        var nom = txt(f[OV.NOM]);
+        return { alumne: nom ? { nom: nom, cognoms: txt(f[OV.COGNOMS]), id: txt(f[OV.ID]) } : null, nomDit: txt(f[OV.ALUMNE]),
+          grupTreball: txt(f[OV.GRUP]), rol: txt(f[OV.ROL]), codi: txt(f[OV.CODI]), capacitat: txt(f[OV.CAPACITAT]),
+          tipus: txt(f[OV.TIPUS]), nivell: esBuit(f[OV.NIVELL]) ? null : Number(f[OV.NIVELL]), observacio: txt(f[OV.OBS]),
+          accio: txt(f[OV.ACCIO]), altres: txt(f[OV.ALTRES]) };
+      });
+  return { id: id, resum: txt(fila[9]), observacions: observacions, duplicat: true };
+}
+
+function promptGravadora(ctx, quan, capacitats, alumnes) {
+  return [
+    'Ets l\'assistent d\'un professor de formació professional (cicle d\'Ensenyament i Animació Socioesportiva).',
+    'Rebràs un àudio gravat pel professor mentre observa una sessió pràctica (pot parlar en català o castellà, amb soroll de pista o pavelló).',
+    'Tasques: 1) transcriu-lo fidelment en l\'idioma original (camp "transcripcio");',
+    '2) extreu-ne les observacions segons l\'esquema JSON. Redacta els camps en català, de manera clara i breu.',
+    'No t\'inventis res: si una dada no es diu, deixa-la buida ("") o null.',
+    '',
+    'Context de la gravació:',
+    '- Data: ' + Utilities.formatDate(quan, Session.getScriptTimeZone(), 'dd/MM/yyyy'),
+    ctx.modul ? '- Mòdul: ' + txt(ctx.modul) : '',
+    ctx.sessio ? '- Sessió / supòsit: ' + txt(ctx.sessio) : '',
+    ctx.classe ? '- Classe: ' + txt(ctx.classe) + (ctx.desdoblament && ctx.desdoblament !== DESDOBLAMENT_GENERAL ? ' (' + txt(ctx.desdoblament) + ')' : '') : '',
+    ctx.notes ? '- Notes del professor: ' + txt(ctx.notes) : '',
+    ctx.alumneActiu ? '- Quan ha començat a gravar tenia oberta la fitxa de ' + txt(ctx.alumneActiu) +
+      ': si en algun moment no diu cap nom, l\'observació és d\'aquest alumne.' : '',
+    '',
+    ctx.guio ? 'El professor ha parlat seguint aquest guió (punts en ordre; poden estar personalitzats):\n' + txt(ctx.guio) +
+      '\nFes servir el guió per interpretar l\'àudio. Si diu informació d\'un punt del guió que no encaixa en cap camp, posa-la a "altres" de l\'alumne corresponent amb el format "Punt: contingut".\n' : '',
+    alumnes.length ? 'Alumnes de la classe (codi: nom i cognoms). Quan reconeguis un alumne, posa el seu codi a "alumne_codi" i el nom tal com surt aquí a "alumne":\n' +
+      alumnes.map(function(a, i) { return 'A' + (i + 1) + ': ' + a.nom + ' ' + a.cognoms; }).join('\n') +
+      '\nSi no estàs segur de quin alumne és, deixa "alumne_codi" buit i posa a "alumne" el nom que has sentit.' : '',
+    '',
+    'Capacitats clau (codi i nom) per classificar les observacions:',
+    capacitats.map(function(c) { return c.codi + ' ' + c.nom; }).join(' · '),
+    'Regles per a "observacions":',
+    '- Una entrada per alumne (o grup) i per capacitat. Si un comentari toca dues capacitats, fes-ne dues entrades.',
+    '- "codi_cc" ha de ser un codi de la llista (p. ex. c2.4). Tria el més ajustat; si cap encaixa, deixa\'l buit.',
+    '- "rol": "dirigeix", "participa" o "" segons el que es digui.',
+    '- "tipus": "fortalesa", "a millorar" o "incidència".',
+    '- "nivell": de 1 a 4 NOMÉS si el professor diu explícitament una nota o nivell; si no, null.',
+    '- "observacio": el fet concret, redactat de manera que es pugui llegir a l\'alumne.',
+    '- "accio": proposta concreta i breu de millora o feedback per a l\'alumne, si es desprèn de l\'àudio.',
+    '- Si parla d\'un grup sencer ("el grup 2"), posa el número a "grup_treball" i deixa "alumne" i "alumne_codi" buits.'
+  ].filter(function(l, i, tot) { return l !== '' || (i > 0 && tot[i - 1] !== ''); }).join('\n');
+}
+
+function esquemaGravadora() {
+  var S = { type: 'STRING' };
+  return {
+    type: 'OBJECT',
+    properties: {
+      transcripcio: S, resum: S,
+      observacions: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            alumne_codi: S, alumne: S, grup_treball: S, rol: S, codi_cc: S, capacitat: S,
+            tipus: { type: 'STRING', enum: TIPUS_OBSERVACIO },
+            nivell: { type: 'INTEGER', nullable: true },
+            observacio: S, accio: S,
+            altres: { type: 'STRING', description: 'Punts del guió personalitzat que no encaixen en altres camps, format "Punt: contingut"' }
+          },
+          required: ['alumne', 'tipus', 'observacio']
+        }
+      }
+    },
+    required: ['transcripcio', 'resum', 'observacions']
+  };
+}
+
+// Neteja la resposta de Gemini i hi lliga l'alumne del Llistat (pel codi A1, A2... o pel nom exacte)
+function normalitzarObservacions(llista, alumnes, capacitats) {
+  var perNom = {};
+  alumnes.forEach(function(a) {
+    var k = normalitzarText(a.nom + ' ' + a.cognoms);
+    perNom[k] = perNom.hasOwnProperty(k) ? null : a; // dos alumnes amb el mateix nom: no s'endevina
+  });
+  var nomCapacitat = {};
+  capacitats.forEach(function(c) { nomCapacitat[c.codi.toLowerCase()] = c.nom; });
+  return (Array.isArray(llista) ? llista : []).filter(function(o) { return o && (txt(o.observacio) || txt(o.alumne)); }).map(function(o) {
+    var alumne = null;
+    var m = /^A(\d+)$/i.exec(txt(o.alumne_codi));
+    if (m && alumnes[Number(m[1]) - 1]) alumne = alumnes[Number(m[1]) - 1];
+    if (!alumne && txt(o.alumne)) alumne = perNom[normalitzarText(o.alumne)] || null;
+    var codi = txt(o.codi_cc).toLowerCase();
+    var nivell = Number(o.nivell);
+    return {
+      alumne: alumne ? { nom: alumne.nom, cognoms: alumne.cognoms, id: alumne.id } : null,
+      nomDit: txt(o.alumne), grupTreball: txt(o.grup_treball).replace(/^grup\s*/i, ''), rol: txt(o.rol),
+      codi: codi, capacitat: txt(o.capacitat) || nomCapacitat[codi] || '',
+      tipus: TIPUS_OBSERVACIO.indexOf(txt(o.tipus).toLowerCase()) >= 0 ? txt(o.tipus).toLowerCase() : '',
+      nivell: !esBuit(o.nivell) && nivell >= 1 && nivell <= 4 ? Math.round(nivell) : null,
+      observacio: txt(o.observacio), accio: txt(o.accio), altres: txt(o.altres)
+    };
+  });
+}
+
+function normalitzarText(t) {
+  return txt(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ');
+}
+
+function geminiGenerar(parts, esquema) {
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelGemini()) + ':generateContent';
+  var generationConfig = { temperature: 0.2 };
+  if (esquema) { generationConfig.responseMimeType = 'application/json'; generationConfig.responseSchema = esquema; }
+  var cos = JSON.stringify({ contents: [{ role: 'user', parts: parts }], generationConfig: generationConfig });
+  var darrerError = '';
+  for (var intent = 0; intent < 3; intent++) {
+    var res = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', payload: cos,
+      headers: { 'x-goog-api-key': clauGemini() }, muteHttpExceptions: true });
+    var codi = res.getResponseCode();
+    var text = res.getContentText();
+    if (codi === 200) {
+      var j = JSON.parse(text);
+      var c = j.candidates && j.candidates[0];
+      if (!c || !c.content) throw new Error('Gemini no ha retornat contingut (' + (c && c.finishReason || 'sense resposta') + ')');
+      return c.content.parts.map(function(x) { return x.text || ''; }).join('');
+    }
+    darrerError = 'Gemini ' + codi + ': ' + text.slice(0, 300);
+    if (codi === 429 || codi >= 500) { Utilities.sleep(2000 * (intent + 1)); continue; }
+    break;
+  }
+  throw new Error(darrerError);
+}
+
+// Àudios grans: pujada amb la Files API de Gemini (protocol resumable). Retorna el file_uri.
+function pujarAGemini(bytes, mime) {
+  var inici = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/upload/v1beta/files', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'x-goog-api-key': clauGemini(), 'X-Goog-Upload-Protocol': 'resumable', 'X-Goog-Upload-Command': 'start',
+      'X-Goog-Upload-Header-Content-Length': String(bytes.length), 'X-Goog-Upload-Header-Content-Type': mime },
+    payload: JSON.stringify({ file: { display_name: 'gravadora-' + Date.now() } })
+  });
+  var h = inici.getAllHeaders();
+  var urlPujada = h['x-goog-upload-url'] || h['X-Goog-Upload-URL'] || h['X-Goog-Upload-Url'];
+  if (!urlPujada) throw new Error('No s\'ha pogut iniciar la pujada a Gemini: ' + inici.getContentText().slice(0, 300));
+  var pujada = UrlFetchApp.fetch(urlPujada, { method: 'post', contentType: mime, payload: bytes, muteHttpExceptions: true,
+    headers: { 'X-Goog-Upload-Offset': '0', 'X-Goog-Upload-Command': 'upload, finalize' } });
+  var fitxer = JSON.parse(pujada.getContentText()).file;
+  if (!fitxer || !fitxer.uri) throw new Error('Pujada a Gemini fallida: ' + pujada.getContentText().slice(0, 300));
+  for (var i = 0; i < 20 && fitxer.state === 'PROCESSING'; i++) {
+    Utilities.sleep(3000);
+    var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/' + fitxer.name,
+        { headers: { 'x-goog-api-key': clauGemini() }, muteHttpExceptions: true });
+    fitxer.state = JSON.parse(r.getContentText()).state;
+  }
+  return fitxer.uri;
+}
+
+function parsejarJsonGemini(cru) {
+  var net = String(cru).trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trim();
+  try { return JSON.parse(net); } catch (err) {
+    var m = net.match(/\{[\s\S]*\}/);
+    if (m) { try { return JSON.parse(m[0]); } catch (err2) { /* continua */ } }
+    throw new Error('La resposta de Gemini no és JSON vàlid. Torna-ho a provar.');
+  }
+}
+
+// ---- Plantilles del guió (es desen al mòbil i se sincronitzen amb «🎙 Plantilles guió») ----
+// Cada plantilla: { id, name, steps: [[punt, ajuda, opcional]], ex, updated, deleted }
+function netejarPlantillaGuio(t) {
+  if (!t || typeof t.id !== 'string' || typeof t.name !== 'string' || !Array.isArray(t.steps)) return null;
+  var steps = t.steps.slice(0, 40).map(function(x) {
+    return [String(x && x[0] || '').slice(0, 120), String(x && x[1] || '').slice(0, 400), !!(x && x[2])];
+  });
+  if (!steps.length) return null;
+  return { id: t.id.slice(0, 64), name: t.name.trim().slice(0, 80) || 'Sense nom', steps: steps,
+    ex: String(t.ex || '').slice(0, 2000), updated: Number(t.updated) || 0, deleted: !!t.deleted };
+}
+
+// Fusiona les plantilles del mòbil amb les del full: guanya el canvi més recent (també per esborrar)
+function sincronitzarPlantillesGuio(entrants) {
+  var hoja = asegurarPlantillesGuio(obrirFull());
+  var amplada = CAPCALERA_PLANTILLES_GUIO.length;
+  var perId = {};
+  llegirFiles(hoja, amplada).forEach(function(f, i) {
+    var t = null;
+    try { t = netejarPlantillaGuio(JSON.parse(f[6])); } catch (err) { t = null; }
+    if (t) perId[t.id] = { fila: i + 2, t: t };
+  });
+  var aFila = function(t) {
+    return [t.name, t.steps.map(function(x, i) { return (i + 1) + '. ' + x[0] + (x[1] ? ' — ' + x[1] : '') + (x[2] ? ' (opcional)' : ''); }).join('\n'),
+      t.ex, new Date(t.updated || Date.now()), t.deleted ? 'Sí' : '', t.id, JSON.stringify(t)];
+  };
+  var noves = [];
+  (Array.isArray(entrants) ? entrants : []).forEach(function(cru) {
+    var t = netejarPlantillaGuio(cru);
+    if (!t) return;
+    var actual = perId[t.id];
+    if (!actual) { noves.push(aFila(t)); perId[t.id] = { fila: -1, t: t }; }
+    else if (t.updated > actual.t.updated) { hoja.getRange(actual.fila, 1, 1, amplada).setValues([aFila(t)]); actual.t = t; }
+  });
+  afegirFiles(hoja, noves, amplada);
+  return Object.keys(perId).map(function(k) { return perId[k].t; });
+}
+
 // ============ FORMAT I ESTRUCTURA DE PESTANYES ============
 
 function aplicarEstilCapcalera(hoja, capcalera) {
@@ -1932,6 +2272,57 @@ function asegurarRespostes(ss) {
   hoja.setColumnWidth(R.NOTES + 1, 260);
   hoja.setFrozenRows(1);
   aplicarFormatData(hoja, R.DATA + 1);
+  return hoja;
+}
+
+function asegurarObsVeu(ss) {
+  var hoja = ss.getSheetByName(NOM_OBS_VEU);
+  if (hoja) { assegurarCapcaleres(hoja, CAPCALERA_OBS_VEU); return hoja; }
+  hoja = ss.insertSheet(NOM_OBS_VEU);
+  aplicarEstilCapcalera(hoja, CAPCALERA_OBS_VEU);
+  hoja.setColumnWidths(1, CAPCALERA_OBS_VEU.length, 110);
+  hoja.setColumnWidth(OV.ALUMNE + 1, 170);
+  hoja.setColumnWidth(OV.OBS + 1, 380);
+  hoja.setColumnWidth(OV.ACCIO + 1, 260);
+  hoja.setFrozenRows(1);
+  return hoja;
+}
+
+function asegurarTranscripcions(ss) {
+  var hoja = ss.getSheetByName(NOM_TRANSCRIPCIONS);
+  if (hoja) { assegurarCapcaleres(hoja, CAPCALERA_TRANSCRIPCIONS); return hoja; }
+  hoja = ss.insertSheet(NOM_TRANSCRIPCIONS);
+  aplicarEstilCapcalera(hoja, CAPCALERA_TRANSCRIPCIONS);
+  hoja.setColumnWidths(1, CAPCALERA_TRANSCRIPCIONS.length, 110);
+  hoja.setColumnWidth(9, 500);
+  hoja.setColumnWidth(10, 300);
+  hoja.setFrozenRows(1);
+  return hoja;
+}
+
+// Capacitats clau per classificar les observacions dictades (es poden editar al full)
+function asegurarCapacitats(ss) {
+  var hoja = ss.getSheetByName(NOM_CAPACITATS);
+  if (hoja) { assegurarCapcaleres(hoja, CAPCALERA_CAPACITATS); return hoja; }
+  hoja = ss.insertSheet(NOM_CAPACITATS);
+  aplicarEstilCapcalera(hoja, CAPCALERA_CAPACITATS);
+  hoja.getRange(2, 1, CAPACITATS_INICIALS.length, 2).setValues(CAPACITATS_INICIALS);
+  hoja.setColumnWidth(1, 80);
+  hoja.setColumnWidth(2, 260);
+  hoja.setFrozenRows(1);
+  return hoja;
+}
+
+function asegurarPlantillesGuio(ss) {
+  var hoja = ss.getSheetByName(NOM_PLANTILLES_GUIO);
+  if (hoja) { assegurarCapcaleres(hoja, CAPCALERA_PLANTILLES_GUIO); return hoja; }
+  hoja = ss.insertSheet(NOM_PLANTILLES_GUIO);
+  aplicarEstilCapcalera(hoja, CAPCALERA_PLANTILLES_GUIO);
+  hoja.setColumnWidths(1, CAPCALERA_PLANTILLES_GUIO.length, 120);
+  hoja.setColumnWidth(1, 200);
+  hoja.setColumnWidth(2, 420);
+  hoja.setColumnWidth(3, 300);
+  hoja.setFrozenRows(1);
   return hoja;
 }
 

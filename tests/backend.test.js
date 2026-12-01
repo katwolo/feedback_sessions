@@ -493,4 +493,110 @@ prova('alumne: massa intents fallits bloquegen temporalment', () => {
   assert.throws(() => e.call('alumneEntrar', { token, codi: codiDe(e, 'Pau') }), /Massa intents/);
 });
 
+// ---------- Gravadora d'observacions ----------
+function entornGravadora(gemini, propietats) {
+  const e = crearEntorn({ gemini, propietats });
+  e.call('listarClasses');
+  const llistat = e.ss.getSheetByName('👤 Llistat');
+  llistat.data = [llistat.data[0],
+    ['Pau', 'Puig', 'pau@x.cat', '26/27', '1A', 'General', 'pau@x.cat'],
+    ['Anna', 'Ros', 'anna@x.cat', '26/27', '1A', 'D1', ''],
+    ['Laia', 'Vidal', '', '26/27', '1A', 'D1', '']];
+  return e;
+}
+const audioProva = Buffer.from('àudio de prova').toString('base64');
+const ctxGravacio = { curs: '26/27', modul: 'Aigua', classe: '1A', desdoblament: 'General', sessio: 'S1', guio: '1. Qui', alumneActiu: 'Anna Ros' };
+function respostaGemini() {
+  return { transcripcio: 'Pau dirigeix, lideratge fortalesa. Laia...', resum: 'Dues observacions',
+    observacions: [
+      { alumne_codi: 'A1', alumne: 'P. Puig', codi_cc: 'C2.4', capacitat: '', tipus: 'fortalesa', nivell: 3, rol: 'dirigeix', observacio: 'Organitza bé els equips.', accio: '' },
+      { alumne_codi: '', alumne: 'laia vidal', codi_cc: 'c6.4', capacitat: 'Comunicar', tipus: 'a millorar', nivell: 7, observacio: 'Explicació massa llarga.', accio: 'Explicar-ho en 30 segons.' },
+      { alumne_codi: '', alumne: '', grup_treball: 'Grup 2', codi_cc: '', tipus: 'incidència', nivell: null, observacio: 'Falta material.' }
+    ] };
+}
+
+prova('gravadora: estat, capacitats i token', () => {
+  const e = entornGravadora();
+  const est = e.call('gravadoraEstat', {});
+  assert.strictEqual(est.teClau, true);
+  assert.strictEqual(est.tokenRequerit, false);
+  assert.ok(est.capacitats.some(c => c.codi === 'c2.4' && c.nom === 'Lideratge'));
+  const e2 = entornGravadora(null, { GRAVADORA_TOKEN: 'secret' });
+  assert.strictEqual(e2.call('gravadoraEstat', { token: 'no' }).tokenOk, false);
+  assert.strictEqual(e2.call('gravadoraEstat', { token: 'secret' }).tokenOk, true);
+  assert.throws(() => e2.call('gravadoraProcessar', { token: 'no', id: 'x', audio: audioProva, context: ctxGravacio }), /Token/);
+  assert.throws(() => e2.call('gravadoraPlantilles', { token: 'no', plantilles: [] }), /Token/);
+});
+
+prova('gravadora: processa l\'àudio, lliga els alumnes i escriu al full', () => {
+  let cosEnviat = null;
+  const e = entornGravadora(cos => { cosEnviat = cos; return respostaGemini(); });
+  const r = e.call('gravadoraProcessar', { id: 'aud1', mime: 'audio/webm;codecs=opus', audio: audioProva, duration: 12,
+    recordedAt: new Date(2026, 9, 1, 10, 5).toISOString(), context: ctxGravacio });
+  // El prompt porta la llista d'alumnes amb codis i el guió; l'àudio va en línia amb el MIME net
+  const prompt = cosEnviat.contents[0].parts[0].text;
+  assert.match(prompt, /A1: Pau Puig\nA2: Anna Ros/);
+  assert.match(prompt, /1\. Qui/);
+  assert.match(prompt, /fitxa de Anna Ros/);
+  assert.strictEqual(cosEnviat.contents[0].parts[1].inline_data.mime_type, 'audio/webm');
+  assert.strictEqual(r.observacions.length, 3);
+  assert.deepStrictEqual(r.observacions[0].alumne, { nom: 'Pau', cognoms: 'Puig', id: 'pau@x.cat' });
+  assert.strictEqual(r.observacions[0].codi, 'c2.4');
+  assert.strictEqual(r.observacions[0].capacitat, 'Lideratge', 'el nom de la capacitat surt de la pestanya');
+  assert.strictEqual(r.observacions[1].alumne.nom, 'Laia', 'sense codi: per nom exacte');
+  assert.strictEqual(r.observacions[1].nivell, null, 'un nivell fora de 1-4 no es desa');
+  assert.strictEqual(r.observacions[2].alumne, null);
+  assert.strictEqual(r.observacions[2].grupTreball, '2');
+  const obs = e.ss.getSheetByName('🎙 Observacions').data;
+  assert.strictEqual(obs.length, 4);
+  assert.deepStrictEqual(obs[1].slice(0, 11), ['01/10/2026', '10:05', '26/27', 'Aigua', '1A', 'General', 'S1', 'Pau Puig', 'Pau', 'Puig', 'pau@x.cat']);
+  assert.strictEqual(obs[1][16], 3);
+  assert.strictEqual(e.ss.getSheetByName('🎙 Transcripcions').data[1][9], 'Dues observacions');
+  // Reintent del mateix àudio: no torna a cridar Gemini ni duplica files, i retorna les mateixes observacions
+  const crides = e.peticionsGemini.length;
+  const r2 = e.call('gravadoraProcessar', { id: 'aud1', audio: audioProva, context: ctxGravacio });
+  assert.strictEqual(r2.duplicat, true);
+  assert.strictEqual(e.peticionsGemini.length, crides);
+  assert.strictEqual(e.ss.getSheetByName('🎙 Observacions').data.length, 4);
+  assert.deepStrictEqual(r2.observacions.map(o => o.alumne && o.alumne.nom), ['Pau', 'Laia', null]);
+  assert.strictEqual(r2.observacions[0].nivell, 3);
+});
+
+prova('gravadora: errors de Gemini i clau que falta', () => {
+  const e = entornGravadora(() => ({ codi: 400, text: 'model not found' }));
+  assert.throws(() => e.call('gravadoraProcessar', { id: 'a', audio: audioProva, context: ctxGravacio }), /Gemini 400/);
+  assert.strictEqual(e.ss.getSheetByName('🎙 Transcripcions').data.length, 1, 'no s\'escriu res si falla');
+  const e2 = entornGravadora(respostaGemini, { GEMINI_API_KEY: '' });
+  assert.throws(() => e2.call('gravadoraProcessar', { id: 'a', audio: audioProva, context: ctxGravacio }), /GEMINI_API_KEY/);
+  assert.throws(() => e2.call('gravadoraProcessar', { id: 'a', context: ctxGravacio }), /incompleta/);
+});
+
+prova('gravadora: alumnes amb el mateix nom no s\'endevinen', () => {
+  const e = entornGravadora(() => ({ transcripcio: '', resum: '', observacions: [{ alumne: 'Pau Puig', tipus: 'fortalesa', observacio: 'Bé' }] }));
+  e.ss.getSheetByName('👤 Llistat').data.push(['Pau', 'Puig', 'pau2@x.cat', '26/27', '1A', 'D1', 'pau2@x.cat']);
+  const r = e.call('gravadoraProcessar', { id: 'b', audio: audioProva, context: ctxGravacio });
+  assert.strictEqual(r.observacions[0].alumne, null);
+  assert.strictEqual(e.ss.getSheetByName('🎙 Observacions').data[1][7], 'Pau Puig');
+});
+
+prova('gravadora: sincronitza plantilles del guió (guanya el canvi més recent)', () => {
+  const e = entornGravadora();
+  const t1 = { id: 't1', name: 'Esports', steps: [['Qui', '«Marc»', false]], ex: '', updated: 100, deleted: false };
+  let r = e.call('gravadoraPlantilles', { plantilles: [t1, { id: 'dolenta' }] });
+  assert.deepStrictEqual(r.map(t => t.id), ['t1']);
+  r = e.call('gravadoraPlantilles', { plantilles: [Object.assign({}, t1, { name: 'Antiga', updated: 50 })] });
+  assert.strictEqual(r[0].name, 'Esports');
+  r = e.call('gravadoraPlantilles', { plantilles: [Object.assign({}, t1, { name: 'Lleure', updated: 200, deleted: true })] });
+  assert.strictEqual(r[0].name, 'Lleure');
+  assert.strictEqual(r[0].deleted, true);
+  assert.strictEqual(e.ss.getSheetByName('🎙 Plantilles guió').data.length, 2);
+});
+
+prova('configurarRegistre crea les pestanyes de la gravadora', () => {
+  const e = crearEntorn();
+  e.ctx.configurarRegistre();
+  ['🎙 Observacions', '🎙 Transcripcions', '🎯 Capacitats', '🎙 Plantilles guió'].forEach(n => assert.ok(e.ss.getSheetByName(n), n));
+  assert.strictEqual(e.ss.getSheetByName('🎯 Capacitats').data.length, 30);
+});
+
 console.log(`\n${passats} proves superades`);

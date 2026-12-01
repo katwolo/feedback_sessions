@@ -49,6 +49,28 @@ Desde Resultats, en una sesión ya exportada: bloque «Autoavaluació i coavalua
   mano («Manual») no se tocan. La nota del profesor, la de autoevaluación y la de coevaluación quedan en
   columnas separadas de «👥 Alumnat»; las respuestas, en «📝 Respostes alumnes».
 
+## Gravadora de observaciones (pestaña «Gravar»)
+
+Dictas observaciones con el móvil y la IA (Gemini) las transcribe, las ordena por alumno y capacidad clave
+(c1.1–c7.3) y **las añade a la caja de observaciones de cada alumno** en la sesión que estás evaluando.
+De ahí salen en el correo, el Quadern y el informe PDF como cualquier otra observación.
+
+- **Mientras evalúas**: botón rojo flotante 🎙 abajo a la derecha. Si tienes abierta la tarjeta de un alumno y no
+  dices ningún nombre, la IA entiende que hablas de ese alumno.
+- **Pestaña Gravar**: botón grande, pausa, guion para hablar (editable, con plantillas sincronizadas con el Sheet),
+  chuleta de capacidades y lista de grabaciones con lo que ha entendido la IA.
+- **Sin cobertura**: la grabación se guarda en el móvil y se procesa sola cuando vuelve la conexión.
+- Si grabas para una sesión que no tienes abierta, las observaciones se añaden cuando la abras en Avaluar.
+- Lo dicho de un grupo («el grupo 2») va a las observaciones de grupo si ese grupo existe.
+
+### Configuración (una sola vez)
+1. Clave de Gemini (gratuita): <https://aistudio.google.com/apikey> → **Create API key**.
+2. Apps Script → ⚙️ **Configuración del proyecto → Propiedades del script**:
+   - `GEMINI_API_KEY` = tu clave (obligatoria)
+   - `GEMINI_MODEL` (opcional, por defecto `gemini-3.5-flash`)
+   - `GRAVADORA_TOKEN` (opcional): si lo pones, solo quien lo escriba en Gravar → Opcions puede gastar tu cuota de Gemini.
+3. Ejecuta `configurarRegistre`, `autoritzarTot` (pide el permiso nuevo de conexión externa) y `provaGemini` (debe decir «Gemini OK»).
+
 ## Pestañas del Sheet
 
 | Pestaña | Contenido |
@@ -61,6 +83,10 @@ Desde Resultats, en una sesión ya exportada: bloque «Autoavaluació i coavalua
 | 📝 Respostes alumnes | Respuestas de los alumnos (quién evalúa a quién, ítems, nota y comentario). |
 | 💬 Comentaris | Comentarios rápidos que salen como botones al evaluar. |
 | 🗄 Historial | Desglose por ítem, con el peso usado. Nunca se borra. |
+| 🎙 Observacions | Observaciones dictadas: una fila por alumno y capacidad (tipo, nivel 1-4, acción propuesta, ID del audio). |
+| 🎙 Transcripcions | Transcripción completa y resumen de cada grabación. |
+| 🎯 Capacitats | Capacidades clave que usa la IA para clasificar (editable). |
+| 🎙 Plantilles guió | Plantillas del guion para hablar. |
 
 Lo más cómodo es editar la configuración desde la pestaña **Configurar** de la app.
 

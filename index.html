@@ -185,6 +185,40 @@
     .previ { background: var(--field); border: 1px solid var(--line); }
     .previ table td { border: 1px solid var(--soft2); padding: 2px 8px; }
     input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
+
+    /* ---------- Gravadora d'observacions ---------- */
+    .grav-rec { display: flex; flex-direction: column; align-items: center; gap: .6rem; }
+    .recbtn { width: 116px; height: 116px; border-radius: 9999px; display: grid; place-items: center; color: #fff;
+              background: radial-gradient(circle at 35% 30%, #f87171, #dc2626); box-shadow: 0 10px 28px rgba(220,38,38,.35); transition: transform .1s; }
+    .recbtn:active { transform: scale(.96); }
+    .recbtn svg, .grav-fab svg { stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .recbtn svg { width: 44px; height: 44px; }
+    .recbtn.on { background: radial-gradient(circle at 35% 30%, #475569, #1e293b); animation: grav-pols 1.6s infinite; }
+    .recbtn.on svg { color: #f87171; }
+    @keyframes grav-pols { 0% { box-shadow: 0 0 0 0 rgba(239,68,68,.55); } 70% { box-shadow: 0 0 0 18px rgba(239,68,68,0); } 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); } }
+    .grav-temps { font-variant-numeric: tabular-nums; font-size: 28px; font-weight: 700; }
+    .grav-nivell { width: 200px; max-width: 100%; height: 6px; border-radius: 9999px; background: var(--soft); overflow: hidden; }
+    .grav-nivell i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444); transition: width .08s; }
+    .grav-fab { position: fixed; right: 1rem; z-index: 25; bottom: calc(64px + 92px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: .45rem;
+                border-radius: 9999px; padding: .85rem; background: #dc2626; color: #fff; box-shadow: 0 8px 24px rgba(220,38,38,.4); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .grav-fab svg { width: 24px; height: 24px; }
+    .grav-fab.on { background: #1e293b; padding-right: 1.1rem; animation: grav-pols 1.6s infinite; }
+    .grav-fab.on svg { color: #f87171; }
+    @media (prefers-reduced-motion: reduce) { .recbtn.on, .grav-fab.on { animation: none; box-shadow: 0 0 0 6px rgba(239,68,68,.35); } }
+    @media (min-width: 1024px) { .grav-fab { right: 2rem; bottom: 6.5rem; } }
+    .nav-inferior button.grav-actiu { color: #dc2626 !important; }
+    .gpas { display: flex; gap: .6rem; align-items: flex-start; width: 100%; text-align: left; padding: .5rem .65rem; border-radius: .75rem;
+            background: var(--field); border: 1px solid var(--line); user-select: none; -webkit-user-select: none; }
+    .gpas .n { flex: none; width: 24px; height: 24px; border-radius: 9999px; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--soft2); color: var(--text2); }
+    .gpas b { display: block; font-size: 14px; }
+    .gpas .diu, .grav-ex { display: block; font-size: 13px; color: var(--text3); }
+    .gpas q, .grav-ex q { color: var(--accent-text); font-style: normal; quotes: "«" "»"; }
+    .gpas.fet { opacity: .55; } .gpas.fet .n { background: var(--ok-fort); color: #fff; } .gpas.fet b { text-decoration: line-through; }
+    .etiqueta-opc { font-size: 10.5px; font-weight: 700; color: var(--text3); border: 1px solid var(--line); padding: 0 6px; border-radius: 9999px; margin-left: 6px; }
+    details > summary { list-style: none; cursor: pointer; } details > summary::-webkit-details-marker { display: none; }
+    details[open] > summary .fletxa { transform: rotate(180deg); }
+    .grav-obs { border-left: 3px solid var(--soft2); padding-left: .6rem; }
+    .grav-obs.fortalesa { border-color: var(--ok-fort); } .grav-obs.a-millorar { border-color: #f59e0b; } .grav-obs.incidencia { border-color: var(--ko); }
   </style>
 </head>
 <body class="min-h-screen">
@@ -356,6 +390,67 @@
       </div>
     </div>
 
+    <!-- ============================ GRAVAR (observacions per veu) ============================ -->
+    <div id="vista-gravar" class="hidden space-y-3 lg:space-y-0 lg:grid lg:grid-cols-[24rem_1fr] lg:gap-5 lg:items-start">
+      <div class="space-y-3 columna-fixa">
+        <section id="grav-avis" class="hidden card p-4 text-[14px] space-y-2" style="box-shadow:0 0 0 2px var(--warn)"></section>
+        <section class="card p-4 space-y-3">
+          <h2 class="titol-seccio">Sessió</h2>
+          <div id="grav-context" class="space-y-2"></div>
+          <div>
+            <label for="grav-notes" class="lbl">Notes per a la IA (opcional)</label>
+            <textarea id="grav-notes" rows="1" class="camp" placeholder="Ex.: avui els del grup 3 fan d'àrbitres"></textarea>
+          </div>
+        </section>
+        <section class="card p-5 grav-rec">
+          <button id="grav-boto" type="button" class="recbtn" onclick="gravClicBoto()" aria-label="Comença a gravar">
+            <svg id="grav-icona" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg>
+          </button>
+          <div class="grav-temps" id="grav-temps">00:00</div>
+          <div class="grav-nivell" aria-hidden="true"><i id="grav-nivell"></i></div>
+          <p class="text-[14px] t2 text-center" id="grav-estat" aria-live="polite">Toca per gravar. Es desa al mòbil encara que no hi hagi cobertura.</p>
+          <div id="grav-accions" class="hidden grid grid-cols-2 gap-2 w-full">
+            <button type="button" class="btn btn-suau" id="grav-pausa" onclick="gravPausa()">Pausa</button>
+            <button type="button" class="btn btn-perill" onclick="gravDescartar()">Descarta</button>
+          </div>
+        </section>
+        <details id="grav-guio" class="card">
+          <summary class="flex items-center justify-between gap-2 p-4">
+            <span><span class="block font-semibold">Guió per parlar</span><span id="grav-guio-sub" class="block text-[13px] t3"></span></span>
+            <svg class="ico t3 fletxa transition" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div id="grav-guio-cos" class="px-4 pb-4 space-y-3"></div>
+        </details>
+      </div>
+      <div class="space-y-3 min-w-0">
+        <section class="card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="titol-seccio">Gravacions <span id="grav-compte" class="etiqueta" style="background:var(--soft)">0</span></h2>
+            <button id="grav-processa" type="button" onclick="gravProcessar()" class="btn btn-prim !py-1.5 text-[14px]">Processa</button>
+          </div>
+          <p id="grav-info" class="hidden text-[14px] rounded-xl p-3"></p>
+          <div id="grav-llista" class="space-y-2.5"></div>
+          <button id="grav-netejar" type="button" onclick="gravEsborrarProcessades()" class="hidden btn btn-suau w-full text-[14px]">Esborra les ja afegides</button>
+        </section>
+        <details id="grav-opcions" class="card">
+          <summary class="flex items-center justify-between gap-2 p-4">
+            <span class="font-semibold">Opcions de la gravadora</span>
+            <svg class="ico t3 fletxa transition" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div class="px-4 pb-4 space-y-3">
+            <label class="flex items-center gap-2 text-[15px]"><input type="checkbox" id="grav-op-auto" onchange="gravDesarOpcions()"> Processa sola quan hi hagi connexió</label>
+            <label class="flex items-center gap-2 text-[15px]"><input type="checkbox" id="grav-op-conserva" onchange="gravDesarOpcions()"> Conserva l'àudio al mòbil després de processar-lo</label>
+            <div>
+              <label for="grav-op-token" class="lbl">Token de la gravadora (només si n'has posat un a Apps Script)</label>
+              <input type="text" id="grav-op-token" onchange="gravDesarOpcions()" autocomplete="off" class="camp">
+            </div>
+            <button type="button" onclick="gravProvaConnexio()" class="btn btn-accent w-full">Prova la connexió</button>
+            <p id="grav-op-estat" class="text-[14px]"></p>
+          </div>
+        </details>
+      </div>
+    </div>
+
     <!-- ============================ CONFIGURAR ============================ -->
     <div id="vista-configurar" class="hidden space-y-3">
       <div class="seg seg-2x2 text-[14px] md:max-w-2xl" role="tablist">
@@ -476,9 +571,11 @@
       <svg class="ico t-accent" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
       Sessions/Supòsits
     </div>
-    <div class="nav-botons contenidor grid grid-cols-4 text-[12px] font-semibold">
+    <div class="nav-botons contenidor grid grid-cols-5 text-[12px] font-semibold">
       <button data-vista="avaluar" onclick="canviarVista('avaluar')" class="flex flex-col items-center gap-0.5 pt-2 pb-2.5">
         <svg class="ico" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Avaluar</button>
+      <button data-vista="gravar" onclick="canviarVista('gravar')" class="flex flex-col items-center gap-0.5 pt-2 pb-2.5">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg>Gravar</button>
       <button data-vista="resultats" onclick="canviarVista('resultats')" class="flex flex-col items-center gap-0.5 pt-2 pb-2.5">
         <svg class="ico" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/></svg>Resultats</button>
       <button data-vista="configurar" onclick="canviarVista('configurar')" class="flex flex-col items-center gap-0.5 pt-2 pb-2.5">
@@ -487,6 +584,21 @@
         <svg class="ico" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>Alumnat</button>
     </div>
   </nav>
+
+  <!-- ============================ GRAVADORA: BOTÓ FLOTANT I PLANTILLES ============================ -->
+  <button id="grav-fab" type="button" class="hidden grav-fab" onclick="gravClicBoto()" aria-label="Grava una observació">
+    <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg><span id="grav-fab-temps" class="hidden"></span>
+  </button>
+
+  <div id="modal-plantilles" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center sm:p-4" onclick="if (event.target === this) gravTancarPlantilles()">
+    <div class="full-inferior w-full max-w-md md:max-w-xl p-4 md:p-5 space-y-3 max-h-[94vh] overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="modal-plantilles-titol">
+      <div class="flex justify-between items-start gap-2">
+        <h3 id="modal-plantilles-titol" class="font-bold">Plantilles del guió</h3>
+        <button onclick="gravTancarPlantilles()" class="t3 text-xl leading-none" aria-label="Tancar">✕</button>
+      </div>
+      <div id="modal-plantilles-cos" class="space-y-3"></div>
+    </div>
+  </div>
 
   <!-- ============================ MODAL CORREU ============================ -->
   <div id="modal-correu" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center sm:p-4">
@@ -783,17 +895,19 @@
 
     function canviarVista(v) {
       vistaActual = v;
-      ['avaluar', 'resultats', 'configurar', 'importar'].forEach(nom => $('vista-' + nom).classList.toggle('hidden', nom !== v));
+      ['avaluar', 'gravar', 'resultats', 'configurar', 'importar'].forEach(nom => $('vista-' + nom).classList.toggle('hidden', nom !== v));
       document.querySelectorAll('#pestanyes button').forEach(b => {
         if (b.dataset.vista === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
       });
       $('cap-avaluar').classList.toggle('hidden', v !== 'avaluar');
       $('cap-resultats').classList.toggle('hidden', v !== 'resultats');
       $('cap-simple').classList.toggle('hidden', v === 'avaluar' || v === 'resultats');
-      $('cap-simple-titol').textContent = v === 'configurar' ? 'Configurar' : 'Alumnat';
+      $('cap-simple-titol').textContent = v === 'configurar' ? 'Configurar' : v === 'gravar' ? 'Gravar observacions' : 'Alumnat';
       $('barra-exportar').classList.toggle('hidden', v !== 'avaluar' || estudiants.length === 0);
       if (v === 'configurar') { if (!configuracio) carregarConfiguracio(); canviarSubConfig(subConfig); }
       if (v === 'resultats' && !resultatsCercats) cercarResultats();
+      if (v === 'gravar') gravEntrar();
+      gravActualitzarFab();
       window.scrollTo(0, 0);
     }
 
@@ -1072,6 +1186,7 @@
         if (estudiants.length) $('panell-config').classList.add('hidden');
         renderitzarAssignacioGrups();
         renderitzarLlista();
+        gravAplicarPendents();
       } catch (err) {
         $('llista-alumnes').innerHTML = `<p class="text-center t-ko py-6">Error: ${esc(err.message)}</p>`;
       }
@@ -1312,6 +1427,7 @@
       $('barra-exportar').classList.toggle('hidden', vistaActual !== 'avaluar' || estudiants.length === 0);
       actualitzarCapcaleraAvaluar();
       renderitzarGuia();
+      gravActualitzarFab();
 
       if (estudiants.length === 0) {
         contenidor.innerHTML = '<p class="text-center t3 py-6 md:col-span-2">No hi ha alumnes en aquesta classe / desdoblament.</p>';
@@ -1706,6 +1822,7 @@
       renderitzarAssignacioGrups();
       renderitzarLlista();
       actualitzarIndicadorDesat();
+      gravAplicarPendents();
     }
 
     // Posa els desplegables de configuració com estaven a la sessió recuperada
@@ -3440,6 +3557,713 @@ Salutacions.`;
     }
 
     // =====================================================================
+    // GRAVADORA D'OBSERVACIONS
+    // Es grava al mòbil (IndexedDB, funciona sense cobertura), el servidor ho envia a Gemini i les
+    // observacions que en surten s'afegeixen a les targetes dels alumnes de la sessió a què es van gravar.
+    // =====================================================================
+    const GRAV_OPCIONS = 'avaluador_grav_opcions';
+    const GRAV_GUIO = 'avaluador_grav_guio';
+    const GRAV_PLANTILLES = 'avaluador_grav_plantilles';
+    const GRAV_GUIO_OBERT = 'avaluador_grav_guio_obert';
+    let gravOpcions = Object.assign({ auto: true, conserva: false, token: '' }, llegirLocal(GRAV_OPCIONS) || {});
+    let gravEstat = null;           // resposta de gravadoraEstat
+    let gravServidorAntic = false;  // Apps Script encara no té la gravadora
+    let gravEstatError = '';
+    let gravRec = null;             // gravació en curs
+    let gravOcupat = false;         // s'estan enviant gravacions
+    let gravItems = [];             // còpia de les gravacions per pintar la llista
+    const gravUrls = new Map();
+
+    // ---- Emmagatzematge de l'àudio (IndexedDB; si no n'hi ha, només a la memòria) ----
+    const gravMem = new Map();
+    let gravDbP = null;
+    function gravDb() {
+      if (gravDbP) return gravDbP;
+      gravDbP = new Promise(res => {
+        try {
+          const r = indexedDB.open('avaluador-gravadora', 1);
+          r.onupgradeneeded = () => r.result.createObjectStore('recs', { keyPath: 'id' });
+          r.onsuccess = () => res(r.result);
+          r.onerror = () => res(null);
+        } catch (e) { res(null); }
+      });
+      return gravDbP;
+    }
+    async function gravTx(mode, fn) {
+      const d = await gravDb();
+      return new Promise((res, rej) => {
+        const t = d.transaction('recs', mode);
+        let out; const r = fn(t.objectStore('recs'));
+        if (r) r.onsuccess = () => { out = r.result; };
+        t.oncomplete = () => res(out); t.onerror = () => rej(t.error);
+      });
+    }
+    const gravStore = {
+      async all() { if (!await gravDb()) return [...gravMem.values()]; return (await gravTx('readonly', s => s.getAll())) || []; },
+      async put(it) { if (!await gravDb()) { gravMem.set(it.id, it); return; } await gravTx('readwrite', s => s.put(it)); },
+      async del(id) { if (!await gravDb()) { gravMem.delete(id); return; } await gravTx('readwrite', s => s.delete(id)); },
+      async get(id) { if (!await gravDb()) return gravMem.get(id); return gravTx('readonly', s => s.get(id)); }
+    };
+
+    function gravUid() { return crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); }
+    function gravTemps(s) {
+      s = Math.max(0, Math.round(s));
+      const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+      return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(x).padStart(2, '0');
+    }
+    function gravDesarOpcions() {
+      gravOpcions = { auto: $('grav-op-auto').checked, conserva: $('grav-op-conserva').checked, token: $('grav-op-token').value.trim() };
+      escriureLocal(GRAV_OPCIONS, gravOpcions);
+    }
+
+    // ---- Context: la sessió que s'està avaluant o, si no n'hi ha cap de carregada, la triada a Avaluar ----
+    function gravContext() {
+      const vinculada = !!(configCarregada && estudiants.length && !clauEdicio);
+      const c = vinculada ? configCarregada : configDelsCamps();
+      return { config: { curs: c.curs, modul: c.modul, classe: c.classe, desdoblament: c.desdoblament, sessio: c.sessio }, vinculada };
+    }
+
+    function renderitzarGravContext() {
+      const { config: c, vinculada } = gravContext();
+      const xips = [c.sessio, c.modul, c.classe + (c.desdoblament && c.desdoblament !== 'General' ? ' · ' + c.desdoblament : '')]
+        .filter(Boolean).map(t => `<span class="etiqueta !text-[13px] !font-semibold" style="background:var(--accent-soft);color:var(--accent-text)">${esc(t)}</span>`).join(' ');
+      let nota;
+      if (vinculada) nota = 'Les observacions s\'afegiran a les targetes dels alumnes d\'aquesta sessió (pots seguir avaluant mentre es processen).';
+      else if (c.classe && c.sessio) nota = 'No tens aquesta sessió oberta: les observacions es desaran al full i s\'afegiran a les targetes quan l\'obris a Avaluar.';
+      else nota = 'Tria la classe i el supòsit a Avaluar (Configuració de la sessió) perquè la IA reconegui els noms dels alumnes.';
+      $('grav-context').innerHTML = (xips ? `<div class="flex flex-wrap gap-1.5">${xips}</div>` : '') +
+        `<p class="text-[13px] ${vinculada ? 't-ok' : 't3'}">${nota}</p>` +
+        (vinculada ? '' : `<button type="button" onclick="canviarVista('avaluar'); obrirConfigSessio()" class="btn btn-suau !py-1.5 text-[14px]">Canvia la sessió a Avaluar</button>`);
+    }
+
+    // ---- Estat del servidor (clau de Gemini, token, capacitats clau) ----
+    async function gravCarregarEstat() {
+      try {
+        gravEstat = await api('gravadoraEstat', { token: gravOpcions.token });
+        gravServidorAntic = false; gravEstatError = '';
+      } catch (err) {
+        if (esAccioDesconeguda(err)) gravServidorAntic = true;
+        else gravEstatError = err.xarxa ? '' : err.message;
+      }
+      renderitzarGravAvis();
+      if ($('grav-guio').open) renderitzarGuio();
+    }
+
+    function renderitzarGravAvis() {
+      const el = $('grav-avis');
+      let html = '';
+      if (gravServidorAntic) html = `<b class="t-warn">Cal actualitzar el servidor</b><p class="t2">Apps Script encara té el <code>code.gs</code> anterior. Pots gravar igualment: les gravacions queden al mòbil i es processaran quan l'actualitzis.</p>`;
+      else if (gravEstat && !gravEstat.teClau) html = `<b class="t-warn">Falta la clau de Gemini</b><p class="t2">Posa <code>GEMINI_API_KEY</code> a les propietats de l'script (Apps Script → Configuració del projecte). Mentrestant, les gravacions es queden al mòbil.</p>`;
+      else if (gravEstat && !gravEstat.tokenOk) html = `<b class="t-warn">Falta el token de la gravadora</b><p class="t2">L'script té un <code>GRAVADORA_TOKEN</code>. Escriu-lo a «Opcions de la gravadora».</p>`;
+      el.innerHTML = html;
+      el.classList.toggle('hidden', !html);
+    }
+
+    function gravPotEnviar() { return !gravServidorAntic && !(gravEstat && (!gravEstat.teClau || !gravEstat.tokenOk)); }
+
+    async function gravProvaConnexio() {
+      gravDesarOpcions();
+      const el = $('grav-op-estat');
+      el.className = 'text-[14px] t-accent'; el.textContent = 'Provant...';
+      await gravCarregarEstat();
+      if (gravServidorAntic) { el.className = 'text-[14px] t-ko'; el.textContent = 'L\'Apps Script encara no té la gravadora: copia-hi el code.gs nou i crea una versió nova.'; return; }
+      if (!gravEstat) { el.className = 'text-[14px] t-ko'; el.textContent = 'No connecta' + (gravEstatError ? ': ' + gravEstatError : ' (comprova la connexió).'); return; }
+      const ok = gravEstat.teClau && gravEstat.tokenOk;
+      el.className = 'text-[14px] ' + (ok ? 't-ok' : 't-ko');
+      el.textContent = ok ? `Connectat ✓ · model ${gravEstat.model}` : !gravEstat.teClau ? 'Connectat, però falta GEMINI_API_KEY a l\'script.' : 'Token incorrecte.';
+      if (ok) gravProcessar(true);
+    }
+
+    function gravEntrar() {
+      $('grav-op-auto').checked = gravOpcions.auto;
+      $('grav-op-conserva').checked = gravOpcions.conserva;
+      $('grav-op-token').value = gravOpcions.token;
+      renderitzarGravContext();
+      renderitzarGuio();
+      renderitzarGravLlista();
+      if (!gravEstat && !gravServidorAntic) gravCarregarEstat();
+    }
+
+    // ---- Guió per parlar (personalitzable, amb plantilles) ----
+    const GRAV_GUIO_DEFECTE = {
+      steps: [
+        ['Qui', '«Marc…» o «El grup 2…»', false],
+        ['Rol', '«dirigeix» o «participa»', false],
+        ['Capacitat clau', 'pel nom o el codi: «lideratge», «c6.4»', false],
+        ['Valoració', '«fortalesa», «a millorar» o «incidència»', false],
+        ['Fet concret', 'què ha fet o dit, amb un exemple', false],
+        ['Nivell', '«nivell 1, 2, 3 o 4»', true],
+        ['Feedback', '«proposta: …» què li diries per millorar', true]
+      ],
+      ex: '«Marc, grup 2, dirigeix. Lideratge, fortalesa: organitza molt bé els equips. Nivell 3. Comunicar, a millorar: l\'explicació és massa llarga. Proposta: explicar-ho en 30 segons. Següent: Laia…»'
+    };
+    const GRAV_GRUPS_CAPACITATS = { c1: 'Organització del treball', c2: 'Iniciativa', c3: 'Responsabilitat en el treball', c4: 'Autonomia',
+      c5: 'Treball en equip', c6: 'Relacions interpersonals', c7: 'Resolució de problemes' };
+    let gravFets = new Set(), gravNumAlumne = 1, gravEdicio = null;
+
+    function gravGuio() {
+      const c = llegirLocal(GRAV_GUIO);
+      const propi = !!(c && Array.isArray(c.steps) && c.steps.length);
+      return { propi, steps: propi ? c.steps : GRAV_GUIO_DEFECTE.steps, ex: propi ? (c.ex || '') : GRAV_GUIO_DEFECTE.ex, tpl: propi && c.tpl ? c.tpl : null };
+    }
+    function gravGuioText() {
+      const g = gravGuio();
+      return (g.tpl ? 'Plantilla: ' + g.tpl.name + (g.tpl.modified ? ' (modificada)' : '') + '\n' : '') +
+        g.steps.map((x, i) => (i + 1) + '. ' + x[0] + (x[1] ? ' — ' + x[1] : '') + (x[2] ? ' (opcional)' : '')).join('\n');
+    }
+    function gravDiu(t) { return esc(t).replace(/«([^»]+)»/g, '<q>$1</q>'); }
+
+    function renderitzarGuio() {
+      if (gravEdicio) return renderitzarGuioEdicio();
+      const g = gravGuio();
+      $('grav-guio-sub').textContent = 'Per a cada alumne, en aquest ordre' + (g.tpl ? ' · plantilla «' + g.tpl.name + '»' + (g.tpl.modified ? ' (modificada)' : '') : g.propi ? ' · personalitzat' : '');
+      const caps = (gravEstat && gravEstat.capacitats && gravEstat.capacitats.length) ? gravEstat.capacitats : null;
+      let htmlCaps = '';
+      if (caps) {
+        const grups = {};
+        caps.forEach(c => { const k = (c.codi.split('.')[0] || '').toLowerCase(); (grups[k] = grups[k] || []).push(c); });
+        htmlCaps = `<details class="rounded-xl p-3" style="background:var(--soft)"><summary class="text-[14px] font-semibold">Capacitats clau (codis)</summary>
+          <div class="mt-2 space-y-2">${Object.keys(grups).map(k => `<div><div class="text-[12px] font-bold t3 uppercase">${esc(k)}${GRAV_GRUPS_CAPACITATS[k] ? ' · ' + esc(GRAV_GRUPS_CAPACITATS[k]) : ''}</div>
+            <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-[13px]">${grups[k].map(c => `<span><code class="t-accent">${esc(c.codi)}</code> ${esc(c.nom)}</span>`).join('')}</div></div>`).join('')}</div></details>`;
+      }
+      $('grav-guio-cos').innerHTML = `
+        <p class="text-[13px] t3">Toca cada pas quan l'hagis dit. En acabar un alumne, prem «Següent alumne».</p>
+        <ol class="space-y-1.5">${g.steps.map((st, i) => `<li><button type="button" class="gpas ${gravFets.has(i) ? 'fet' : ''}" aria-pressed="${gravFets.has(i)}" onclick="gravMarcarPas(${i})">
+          <span class="n">${gravFets.has(i) ? '✓' : i + 1}</span><span><b>${esc(st[0])}${st[2] ? '<span class="etiqueta-opc">opcional</span>' : ''}</b>${st[1] ? `<span class="diu">${gravDiu(st[1])}</span>` : ''}</span></button></li>`).join('')}</ol>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[13px] t3">Alumne núm. <b>${gravNumAlumne}</b></span>
+          <button type="button" onclick="gravSeguentAlumne()" class="btn btn-prim !py-1.5 text-[14px]">Següent alumne →</button>
+          <button type="button" onclick="gravFets = new Set(); gravNumAlumne = 1; renderitzarGuio()" class="btn btn-suau !py-1.5 text-[14px]">Reinicia</button>
+          ${gravRec ? '' : `<button type="button" onclick="gravEditarGuio()" class="btn btn-suau !py-1.5 text-[14px]">Edita</button>
+          <button type="button" onclick="gravObrirPlantilles()" class="btn btn-suau !py-1.5 text-[14px]">Plantilles</button>`}
+        </div>
+        ${g.ex ? `<p class="grav-ex">Exemple: ${gravDiu(g.ex)}</p>` : ''}
+        ${htmlCaps}`;
+    }
+    function gravMarcarPas(i) { gravFets.has(i) ? gravFets.delete(i) : gravFets.add(i); if (navigator.vibrate) navigator.vibrate(15); renderitzarGuio(); }
+    function gravSeguentAlumne() { gravNumAlumne++; gravFets = new Set(); renderitzarGuio(); mostrarAvis('Alumne núm. ' + gravNumAlumne); }
+
+    function renderitzarGuioEdicio() {
+      const d = gravEdicio;
+      $('grav-guio-sub').textContent = 'Editant el guió';
+      $('grav-guio-cos').innerHTML = `
+        <p class="text-[13px] t3">Canvia el text, l'ordre o afegeix punts propis. Posa entre «» les paraules clau que diràs: la IA les fa servir per entendre l'àudio.</p>
+        <div class="space-y-2">${d.steps.map((st, i) => `
+          <div class="rounded-xl p-2.5 space-y-1.5" style="background:var(--soft)">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[13px] font-bold t3 w-5 text-center">${i + 1}</span>
+              <input class="camp !py-1.5 flex-1 min-w-0" value="${esc(st[0])}" placeholder="Nom del punt" aria-label="Nom del punt ${i + 1}" oninput="gravEdicio.steps[${i}][0] = this.value">
+              <button type="button" class="btn btn-suau !px-2 !py-1.5" aria-label="Puja" ${i === 0 ? 'disabled' : ''} onclick="gravMoure(${i}, -1)">↑</button>
+              <button type="button" class="btn btn-suau !px-2 !py-1.5" aria-label="Baixa" ${i === d.steps.length - 1 ? 'disabled' : ''} onclick="gravMoure(${i}, 1)">↓</button>
+              <button type="button" class="btn btn-perill !px-2 !py-1.5" aria-label="Esborra" onclick="gravTreurePas(${i})">✕</button>
+            </div>
+            <input class="camp !py-1.5" value="${esc(st[1])}" placeholder="Què hi has de dir, p. ex. «paraula clau»" aria-label="Ajuda del punt ${i + 1}" oninput="gravEdicio.steps[${i}][1] = this.value">
+            <label class="flex items-center gap-2 text-[13px] t2"><input type="checkbox" ${st[2] ? 'checked' : ''} onchange="gravEdicio.steps[${i}][2] = this.checked"> Opcional</label>
+          </div>`).join('')}</div>
+        <button type="button" onclick="gravEdicio.steps.push(['', '', false]); renderitzarGuio()" class="btn btn-vora w-full">+ Afegeix un punt</button>
+        <div><label for="grav-ed-ex" class="lbl">Frase d'exemple</label>
+          <textarea id="grav-ed-ex" rows="3" class="camp" oninput="gravEdicio.ex = this.value">${esc(d.ex)}</textarea></div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="gravAcabarEdicio(false)" class="btn btn-suau">Cancel·la</button>
+          <button type="button" onclick="gravAcabarEdicio(true)" class="btn btn-ok">Desa el guió</button>
+        </div>
+        <button type="button" onclick="gravRestaurarGuio()" class="btn btn-suau w-full text-[13px]">Restaura el guió original</button>`;
+    }
+    function gravEditarGuio() {
+      if (gravRec) return;
+      const g = gravGuio();
+      gravEdicio = { steps: g.steps.map(x => [x[0], x[1], !!x[2]]), ex: g.ex };
+      $('grav-guio').open = true;
+      renderitzarGuio();
+    }
+    function gravMoure(i, d) { const st = gravEdicio.steps; [st[i], st[i + d]] = [st[i + d], st[i]]; renderitzarGuio(); }
+    function gravTreurePas(i) {
+      if (gravEdicio.steps.length === 1) { mostrarAvis('Ha de quedar com a mínim un punt.', 'error'); return; }
+      gravEdicio.steps.splice(i, 1); renderitzarGuio();
+    }
+    function gravAcabarEdicio(desar) {
+      if (desar) {
+        const steps = gravEdicio.steps.map(x => [String(x[0]).trim(), String(x[1]).trim(), !!x[2]]).filter(x => x[0] || x[1]).map(x => [x[0] || 'Punt', x[1], x[2]]);
+        if (!steps.length) { mostrarAvis('El guió ha de tenir com a mínim un punt.', 'error'); return; }
+        const anterior = llegirLocal(GRAV_GUIO);
+        escriureLocal(GRAV_GUIO, { steps, ex: String(gravEdicio.ex || '').trim(), tpl: anterior && anterior.tpl ? Object.assign({}, anterior.tpl, { modified: true }) : null });
+        mostrarAvis('Guió desat ✓', 'ok');
+      }
+      gravEdicio = null; gravFets = new Set(); renderitzarGuio();
+    }
+    function gravRestaurarGuio() {
+      if (!confirm('Vols tornar al guió original?')) return;
+      esborrarLocal(GRAV_GUIO); gravEdicio = null; gravFets = new Set(); renderitzarGuio();
+      mostrarAvis('Guió original restaurat');
+    }
+
+    // ---- Plantilles del guió: es desen al mòbil i se sincronitzen amb la pestanya «🎙 Plantilles guió» ----
+    let gravSync = 'local', gravSyncEnCurs = false, gravSyncAltreCop = false;
+    function gravPlantilles() { return llegirLocal(GRAV_PLANTILLES) || []; }
+    function gravPlantillesVives() { return gravPlantilles().filter(t => !t.deleted).sort((a, b) => a.name.localeCompare(b.name, 'ca')); }
+    function gravDesarPlantilla(t) {
+      escriureLocal(GRAV_PLANTILLES, gravPlantilles().filter(x => x.id !== t.id).concat([t]));
+      renderitzarPlantilles(); gravSincronitzar();
+    }
+    function gravCanvisSenseDesar() { const g = gravGuio(); return g.propi && (!g.tpl || g.tpl.modified || !gravPlantillesVives().some(t => t.id === g.tpl.id)); }
+    function gravFerServir(t) {
+      if (t) escriureLocal(GRAV_GUIO, { steps: t.steps, ex: t.ex || '', tpl: { id: t.id, name: t.name, modified: false } }); else esborrarLocal(GRAV_GUIO);
+      gravFets = new Set(); renderitzarGuio(); gravTancarPlantilles();
+      mostrarAvis(t ? 'Fent servir «' + t.name + '»' : 'Fent servir el guió original');
+    }
+    function gravObrirPlantilles() { if (gravRec) return; $('modal-plantilles').classList.remove('hidden'); renderitzarPlantilles(); gravSincronitzar(); }
+    function gravTancarPlantilles() { $('modal-plantilles').classList.add('hidden'); }
+
+    function renderitzarPlantilles() {
+      if ($('modal-plantilles').classList.contains('hidden')) return;
+      const g = gravGuio(), llista = gravPlantillesVives(), activa = g.tpl && llista.find(t => t.id === g.tpl.id);
+      const SYNC = {
+        ok: '☁️ Sincronitzades amb el Google Sheet (pestanya «🎙 Plantilles guió»): les tindràs a qualsevol dispositiu.',
+        busy: '☁️ Sincronitzant...',
+        old: '📱 Desades només en aquest mòbil. Actualitza el code.gs de Apps Script per desar-les també al full.',
+        off: '📱 Sense connexió: desades al mòbil. Es sincronitzaran quan tornis a tenir xarxa.',
+        err: '📱 No s\'han pogut sincronitzar ara. Estan desades al mòbil i es tornarà a provar.',
+        local: '📱 Desades en aquest mòbil.'
+      };
+      const item = t => {
+        const enUs = activa && activa.id === t.id;
+        return `<div class="rounded-xl p-3 space-y-1.5" style="background:var(--soft)${enUs ? ';box-shadow:inset 0 0 0 2px var(--accent)' : ''}">
+          <div class="font-semibold">${esc(t.name)}${enUs ? ` <span class="etiqueta" style="background:var(--accent-soft);color:var(--accent-text)">En ús${g.tpl.modified ? ' · modificada' : ''}</span>` : ''}</div>
+          <div class="text-[13px] t3">${t.steps.length} punts · ${esc(t.steps.map(x => x[0]).join(' → '))}</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${enUs && !g.tpl.modified ? '' : `<button type="button" onclick="gravAccioPlantilla('use', '${esc(t.id)}')" class="btn btn-prim !py-1 text-[13px]">Fes-la servir</button>`}
+            <button type="button" onclick="gravAccioPlantilla('ren', '${esc(t.id)}')" class="btn btn-suau !py-1 text-[13px]">Reanomena</button>
+            <button type="button" onclick="gravAccioPlantilla('dup', '${esc(t.id)}')" class="btn btn-suau !py-1 text-[13px]">Duplica</button>
+            <button type="button" onclick="gravAccioPlantilla('del', '${esc(t.id)}')" class="btn btn-perill !py-1 text-[13px]">Esborra</button>
+          </div></div>`;
+      };
+      $('modal-plantilles-cos').innerHTML = `
+        <div class="rounded-xl p-3 space-y-2" style="border:1px dashed var(--soft2)">
+          <div class="font-semibold text-[14px]">Desa el guió actual</div>
+          <div class="text-[13px] t3">${g.steps.length} punts: ${esc(g.steps.map(x => x[0]).join(' → '))}</div>
+          ${activa && g.tpl.modified ? `<button type="button" onclick="gravAccioPlantilla('upd')" class="btn btn-prim w-full text-[14px]">Actualitza «${esc(activa.name)}» amb els canvis</button>` : ''}
+          <div class="flex gap-2"><input id="grav-tpl-nom" maxlength="80" class="camp flex-1 min-w-0" placeholder="Nom (p. ex. Esports d'equip)" aria-label="Nom de la plantilla"
+            onkeydown="if (event.key === 'Enter') gravAccioPlantilla('save')">
+            <button type="button" onclick="gravAccioPlantilla('save')" class="btn ${activa && g.tpl.modified ? 'btn-suau' : 'btn-prim'}">Desa</button></div>
+        </div>
+        <div class="titol-seccio">Les teves plantilles (${llista.length})</div>
+        <div class="space-y-2">
+          ${llista.length ? llista.map(item).join('') : '<p class="text-[14px] t3">Encara no n\'has desat cap. Edita el guió i desa\'l aquí amb un nom.</p>'}
+          <div class="rounded-xl p-3 space-y-1.5" style="background:var(--soft)${!g.propi ? ';box-shadow:inset 0 0 0 2px var(--accent)' : ''}">
+            <div class="font-semibold">Guió original${!g.propi ? ' <span class="etiqueta" style="background:var(--accent-soft);color:var(--accent-text)">En ús</span>' : ''}</div>
+            ${g.propi ? `<button type="button" onclick="gravAccioPlantilla('orig')" class="btn btn-suau !py-1 text-[13px]">Fes-lo servir</button>` : ''}
+          </div>
+        </div>
+        <p class="text-[13px] t3">${SYNC[gravSync]}</p>`;
+    }
+
+    function gravAccioPlantilla(a, id) {
+      const t = id && gravPlantilles().find(x => x.id === id), g = gravGuio(), ara = Date.now();
+      if (a === 'save') {
+        const nom = $('grav-tpl-nom').value.trim();
+        if (!nom) { $('grav-tpl-nom').focus(); mostrarAvis('Posa-li un nom a la plantilla.', 'error'); return; }
+        const igual = gravPlantillesVives().find(x => x.name.toLowerCase() === nom.toLowerCase());
+        if (igual && !confirm('Ja tens una plantilla «' + igual.name + '». Vols substituir-la?')) return;
+        const nova = { id: igual ? igual.id : gravUid(), name: nom, steps: g.steps, ex: g.ex, updated: ara, deleted: false };
+        escriureLocal(GRAV_GUIO, { steps: nova.steps, ex: nova.ex, tpl: { id: nova.id, name: nova.name, modified: false } });
+        gravDesarPlantilla(nova); renderitzarGuio();
+        mostrarAvis('Plantilla «' + nom + '» desada ✓', 'ok');
+      } else if (a === 'upd') {
+        const actual = gravPlantilles().find(x => x.id === g.tpl.id); if (!actual) return;
+        escriureLocal(GRAV_GUIO, { steps: g.steps, ex: g.ex, tpl: Object.assign({}, g.tpl, { modified: false }) });
+        gravDesarPlantilla(Object.assign({}, actual, { steps: g.steps, ex: g.ex, updated: ara })); renderitzarGuio();
+        mostrarAvis('Plantilla actualitzada ✓', 'ok');
+      } else if (a === 'use') {
+        if (gravCanvisSenseDesar() && !confirm('El guió actual té canvis que no has desat com a plantilla. Vols substituir-lo igualment?')) return;
+        gravFerServir(t);
+      } else if (a === 'orig') {
+        if (gravCanvisSenseDesar() && !confirm('El guió actual té canvis que no has desat com a plantilla. Vols tornar a l\'original igualment?')) return;
+        gravFerServir(null);
+      } else if (a === 'ren') {
+        const nom = (prompt('Nou nom de la plantilla:', t.name) || '').trim(); if (!nom || nom === t.name) return;
+        if (g.tpl && g.tpl.id === t.id) { escriureLocal(GRAV_GUIO, { steps: g.steps, ex: g.ex, tpl: Object.assign({}, g.tpl, { name: nom }) }); renderitzarGuio(); }
+        gravDesarPlantilla(Object.assign({}, t, { name: nom, updated: ara }));
+      } else if (a === 'dup') {
+        gravDesarPlantilla(Object.assign({}, t, { id: gravUid(), name: t.name + ' (còpia)', updated: ara }));
+        mostrarAvis('Plantilla duplicada');
+      } else if (a === 'del') {
+        if (!confirm('Vols esborrar la plantilla «' + t.name + '»? El guió que estàs fent servir no canvia.')) return;
+        if (g.tpl && g.tpl.id === t.id) { escriureLocal(GRAV_GUIO, { steps: g.steps, ex: g.ex, tpl: null }); renderitzarGuio(); }
+        gravDesarPlantilla(Object.assign({}, t, { deleted: true, updated: ara }));
+        mostrarAvis('Plantilla esborrada');
+      }
+    }
+
+    async function gravSincronitzar() {
+      if (gravServidorAntic) { gravSync = 'old'; return renderitzarPlantilles(); }
+      if (navigator.onLine === false) { gravSync = 'off'; return renderitzarPlantilles(); }
+      if (gravSyncEnCurs) { gravSyncAltreCop = true; return; }
+      gravSyncEnCurs = true;
+      if (gravSync !== 'ok') { gravSync = 'busy'; renderitzarPlantilles(); }
+      try {
+        const rebudes = await api('gravadoraPlantilles', { token: gravOpcions.token, plantilles: gravPlantilles() });
+        // Es conserven els canvis fets mentre s'enviava
+        const perId = new Map(rebudes.map(t => [t.id, t]));
+        gravPlantilles().forEach(t => { const r = perId.get(t.id); if (!r || t.updated > r.updated) perId.set(t.id, t); });
+        escriureLocal(GRAV_PLANTILLES, [...perId.values()]);
+        gravSync = 'ok';
+        const g = gravGuio();
+        if (g.tpl && !gravPlantillesVives().some(t => t.id === g.tpl.id)) { escriureLocal(GRAV_GUIO, { steps: g.steps, ex: g.ex, tpl: null }); renderitzarGuio(); }
+      } catch (err) {
+        if (esAccioDesconeguda(err)) { gravServidorAntic = true; gravSync = 'old'; } else gravSync = err.xarxa ? 'off' : 'err';
+      } finally {
+        gravSyncEnCurs = false; renderitzarPlantilles();
+        if (gravSyncAltreCop) { gravSyncAltreCop = false; gravSincronitzar(); }
+      }
+    }
+
+    // ---- Gravació ----
+    function gravTriarMime() {
+      for (const m of ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/webm', 'audio/mp4']) {
+        try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; } catch (e) { /* res */ }
+      }
+      return '';
+    }
+    function gravTempsActual() { return gravRec ? gravRec.acumulat + (gravRec.pausa ? 0 : (performance.now() - gravRec.inici) / 1000) : 0; }
+
+    function gravClicBoto() { gravRec ? gravAturar(true) : gravComencar(); }
+
+    async function gravComencar() {
+      if (gravEdicio) { mostrarAvis('Desa o cancel·la l\'edició del guió abans de gravar.', 'error'); return; }
+      const { config, vinculada } = gravContext();
+      if (!config.classe || !config.sessio) {
+        mostrarAvis('Abans de gravar, tria la classe i el supòsit a Avaluar.', 'error');
+        canviarVista('avaluar'); obrirConfigSessio();
+        return;
+      }
+      if (!navigator.mediaDevices || !window.MediaRecorder) { mostrarAvis('Aquest navegador no permet gravar. Fes servir Chrome.', 'error'); return; }
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+      catch (e) { mostrarAvis('Cal donar permís per fer servir el micròfon.', 'error'); return; }
+      const mime = gravTriarMime();
+      const mr = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : undefined);
+      // Si hi ha una targeta oberta, la IA ho sap: si no es diu cap nom, l'observació és d'aquest alumne
+      const obert = vinculada && alumneObert >= 0 && estudiants[alumneObert] ? estudiants[alumneObert] : null;
+      gravRec = { mr, stream, trossos: [], inici: performance.now(), acumulat: 0, pausa: false, config, vinculada,
+        context: Object.assign({}, config, { notes: $('grav-notes').value.trim(), guio: gravGuioText(),
+          alumneActiu: obert ? obert.nom + ' ' + obert.cognoms : '' }) };
+      mr.ondataavailable = e => { if (e.data && e.data.size && gravRec) gravRec.trossos.push(e.data); };
+      mr.start(1000);
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext; const ac = new AC();
+        const an = ac.createAnalyser(); an.fftSize = 512; ac.createMediaStreamSource(stream).connect(an);
+        const buf = new Uint8Array(an.fftSize); gravRec.ac = ac;
+        const bucle = () => {
+          if (!gravRec) return;
+          an.getByteTimeDomainData(buf); let p = 0; for (const v of buf) p = Math.max(p, Math.abs(v - 128));
+          $('grav-nivell').style.width = Math.min(100, p / 128 * 160) + '%';
+          gravRec.raf = requestAnimationFrame(bucle);
+        };
+        bucle();
+      } catch (e) { /* sense medidor */ }
+      try { if (navigator.wakeLock) gravRec.wake = await navigator.wakeLock.request('screen'); } catch (e) { /* res */ }
+      gravRec.tick = setInterval(gravActualitzarTemps, 250);
+      gravFets = new Set();
+      if (navigator.vibrate) navigator.vibrate(40);
+      gravPintarEstatGravacio();
+    }
+
+    function gravActualitzarTemps() {
+      const t = gravTemps(gravTempsActual());
+      $('grav-temps').textContent = t;
+      $('grav-fab-temps').textContent = t;
+    }
+
+    function gravPintarEstatGravacio() {
+      const on = !!gravRec;
+      $('grav-boto').classList.toggle('on', on);
+      $('grav-boto').setAttribute('aria-label', on ? 'Atura i desa' : 'Comença a gravar');
+      $('grav-icona').innerHTML = on ? '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/>'
+        : '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>';
+      $('grav-accions').classList.toggle('hidden', !on);
+      $('grav-pausa').textContent = on && gravRec.pausa ? 'Continua' : 'Pausa';
+      $('grav-estat').textContent = !on ? 'Toca per gravar. Es desa al mòbil encara que no hi hagi cobertura.'
+        : gravRec.pausa ? 'En pausa' : 'Gravant. Toca per aturar i desar.';
+      if (!on) { $('grav-temps').textContent = '00:00'; $('grav-nivell').style.width = '0'; }
+      const navBoto = document.querySelector('#pestanyes button[data-vista="gravar"]');
+      if (navBoto) navBoto.classList.toggle('grav-actiu', on);
+      if (on) $('grav-guio').open = true;
+      renderitzarGuio();
+      gravActualitzarFab();
+    }
+
+    // Botó flotant: a Avaluar amb una sessió carregada, o a qualsevol vista mentre es grava (per poder aturar)
+    function gravActualitzarFab() {
+      const fab = $('grav-fab');
+      if (!fab) return;
+      const visible = vistaActual !== 'gravar' && (!!gravRec || (vistaActual === 'avaluar' && estudiants.length > 0 && !clauEdicio));
+      fab.classList.toggle('hidden', !visible);
+      fab.classList.toggle('on', !!gravRec);
+      $('grav-fab-temps').classList.toggle('hidden', !gravRec);
+      fab.setAttribute('aria-label', gravRec ? 'Atura i desa la gravació' : 'Grava una observació');
+      fab.title = gravRec ? 'Atura i desa' : 'Grava una observació (la IA l\'afegirà a la targeta de l\'alumne)';
+      if (gravRec) gravActualitzarTemps();
+    }
+
+    function gravPausa() {
+      if (!gravRec) return;
+      if (!gravRec.pausa) { gravRec.mr.pause(); gravRec.acumulat += (performance.now() - gravRec.inici) / 1000; gravRec.pausa = true; }
+      else { gravRec.mr.resume(); gravRec.inici = performance.now(); gravRec.pausa = false; }
+      gravPintarEstatGravacio();
+    }
+    function gravDescartar() { if (gravRec && confirm('Vols descartar aquesta gravació?')) gravAturar(false); }
+
+    async function gravAturar(desar) {
+      if (!gravRec) return;
+      const r = gravRec; const durada = gravTempsActual();
+      await new Promise(res => { r.mr.onstop = res; try { r.mr.state !== 'inactive' ? r.mr.stop() : res(); } catch (e) { res(); } });
+      clearInterval(r.tick); cancelAnimationFrame(r.raf);
+      r.stream.getTracks().forEach(t => t.stop());
+      try { r.ac && r.ac.close(); } catch (e) { /* res */ }
+      try { r.wake && r.wake.release(); } catch (e) { /* res */ }
+      gravRec = null;
+      gravPintarEstatGravacio();
+      if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
+      if (!desar) { mostrarAvis('Gravació descartada'); return; }
+      if (durada < 1.5 || !r.trossos.length) { mostrarAvis('Gravació massa curta', 'error'); return; }
+      const blob = new Blob(r.trossos, { type: r.mr.mimeType || 'audio/webm' });
+      const item = { id: gravUid(), creatEn: new Date().toISOString(), context: r.context, sessioClau: textConfig(r.config),
+        durada: Math.round(durada), mime: blob.type, blob, estat: 'pendent', resultat: null, error: '', aplicat: false };
+      $('grav-notes').value = '';
+      try { await gravStore.put(item); } catch (e) { gravMem.set(item.id, item); }
+      mostrarAvis('Gravació desada al mòbil · ' + gravTemps(durada), 'ok');
+      await renderitzarGravLlista();
+      if (gravOpcions.auto && navigator.onLine !== false) gravProcessar(true);
+    }
+    window.addEventListener('beforeunload', e => { if (gravRec) { e.preventDefault(); e.returnValue = ''; } });
+
+    // ---- Afegir les observacions a les targetes ----
+    function gravMajuscula(t) { return t ? t[0].toUpperCase() + t.slice(1) : t; }
+    function gravPunt(t) { t = String(t || '').trim(); return t && !/[.!?…]$/.test(t) ? t + '.' : t; }
+    function gravTextObservacio(o) {
+      const detalls = [o.tipus, o.nivell ? 'nivell ' + o.nivell : ''].filter(Boolean).join(', ');
+      const cap = o.capacitat ? o.capacitat + (detalls ? ' (' + detalls + ')' : '') : gravMajuscula(detalls);
+      return (cap ? cap + ': ' : '') + gravPunt(o.observacio) + (o.accio ? ' Proposta: ' + gravPunt(o.accio) : '');
+    }
+    function gravAfegirText(actual, nou) {
+      actual = String(actual || '').replace(/\s+$/, '');
+      if (!nou || actual.indexOf(nou) >= 0) return actual;
+      return actual ? actual + '\n' + nou : nou;
+    }
+
+    // Aplica les observacions a unes dades de sessió { estudiants, grups, observacionsIndividuals, observacionsGrup }
+    function gravAplicarA(dades, observacions) {
+      let afegides = 0;
+      const grupsExistents = new Set(Object.values(dades.grups || {}).map(String));
+      observacions.forEach(o => {
+        const text = gravTextObservacio(o);
+        if (o.alumne) {
+          const clau = clauAlumne(o.alumne);
+          if (!dades.estudiants.some(e => clauAlumne(e) === clau)) return;
+          dades.observacionsIndividuals[clau] = gravAfegirText(dades.observacionsIndividuals[clau], text);
+          afegides++;
+        } else if (o.grupTreball && grupsExistents.has(String(o.grupTreball))) {
+          dades.observacionsGrup[o.grupTreball] = gravAfegirText(dades.observacionsGrup[o.grupTreball], text);
+          afegides++;
+        }
+      });
+      return afegides;
+    }
+
+    // Intenta afegir una gravació processada a la seva sessió: si està oberta, a la pantalla; si no, a la que
+    // hi ha desada al mòbil. Si no hi és enlloc, queda pendent i s'afegirà quan s'obri la sessió.
+    function gravIntentarAplicar(item) {
+      if (!item.resultat || item.aplicat) return false;
+      const obs = item.resultat.observacions || [];
+      if (configCarregada && !clauEdicio && textConfig(configCarregada) === item.sessioClau && estudiants.length) {
+        const dades = { estudiants, grups, observacionsIndividuals, observacionsGrup };
+        item.afegides = gravAplicarA(dades, obs);
+        item.aplicat = true;
+        if (item.afegides) {
+          marcarCanvis(); escriureEsborranyAra();
+          if (alumneObert >= 0) observacioOberta[alumneObert] = true;
+          renderitzarLlista();
+        }
+        return true;
+      }
+      const clau = PREFIX_ESBORRANY + item.sessioClau;
+      const d = llegirLocal(clau);
+      if (d && Array.isArray(d.estudiants) && !d.edicio) {
+        d.observacionsIndividuals = d.observacionsIndividuals || {};
+        d.observacionsGrup = d.observacionsGrup || {};
+        item.afegides = gravAplicarA(d, obs);
+        item.aplicat = true;
+        if (item.afegides) { d.guardatEn = new Date().toISOString(); escriureLocal(clau, d); }
+        return true;
+      }
+      return false;
+    }
+
+    // Quan s'obre una sessió a Avaluar: s'hi afegeixen les observacions gravades que l'esperaven
+    async function gravAplicarPendents() {
+      let items;
+      try { items = await gravStore.all(); } catch (e) { return; }
+      let n = 0;
+      for (const it of items) {
+        if (it.estat === 'fet' && !it.aplicat && gravIntentarAplicar(it)) {
+          n += it.afegides || 0;
+          await gravStore.put(it);
+        }
+      }
+      if (n) mostrarAvis(n === 1 ? 'S\'ha afegit 1 observació gravada a les targetes.' : `S'han afegit ${n} observacions gravades a les targetes.`, 'ok');
+      if (n || vistaActual === 'gravar') renderitzarGravLlista();
+    }
+
+    // ---- Enviament al servidor ----
+    function gravBase64(blob) {
+      return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+    }
+
+    async function gravProcessar(automatic) {
+      if (gravOcupat) return;
+      const tots = await gravStore.all();
+      const pendents = tots.filter(i => i.estat !== 'fet').sort((a, b) => a.creatEn.localeCompare(b.creatEn));
+      if (!pendents.length) {
+        if (automatic !== true) mostrarAvis(tots.length ? 'No hi ha res pendent: totes les gravacions ja s\'han processat ✓' : 'Encara no hi ha cap gravació.');
+        return;
+      }
+      if (navigator.onLine === false) { if (automatic !== true) mostrarAvis('Sense connexió: es processarà quan en tornis a tenir.'); return; }
+      if (!gravPotEnviar()) {
+        if (automatic !== true) { renderitzarGravAvis(); mostrarAvis(gravServidorAntic ? 'Cal actualitzar el code.gs de Apps Script.' : 'Revisa l\'avís de dalt: falta configurar la gravadora.', 'error'); }
+        return;
+      }
+      gravOcupat = true;
+      let ok = 0, afegides = 0;
+      try {
+        for (const it of pendents) {
+          if (!it.blob) { it.estat = 'error'; it.error = 'L\'àudio ja no és al mòbil.'; await gravStore.put(it); continue; }
+          it.estat = 'enviant'; it.error = ''; await gravStore.put(it); await renderitzarGravLlista();
+          try {
+            const res = await api('gravadoraProcessar', { token: gravOpcions.token, id: it.id, mime: it.mime, context: it.context,
+              recordedAt: it.creatEn, duration: it.durada, audio: await gravBase64(it.blob) });
+            it.estat = 'fet'; it.resultat = res;
+            if (!gravOpcions.conserva) it.blob = null;
+            gravIntentarAplicar(it);
+            afegides += it.afegides || 0;
+            ok++;
+          } catch (err) {
+            if (esAccioDesconeguda(err)) { gravServidorAntic = true; renderitzarGravAvis(); }
+            if (/Token|GEMINI_API_KEY/.test(err.message)) gravCarregarEstat();
+            it.estat = err.xarxa ? 'pendent' : 'error';
+            it.error = err.xarxa ? 'Sense connexió. Es tornarà a provar.' : err.message;
+          }
+          await gravStore.put(it); await renderitzarGravLlista();
+          if (gravServidorAntic) break;
+        }
+        if (ok) mostrarAvis((ok === 1 ? 'Gravació processada' : ok + ' gravacions processades') + (afegides ? ` · ${afegides === 1 ? '1 observació afegida' : afegides + ' observacions afegides'} a les targetes ✓` : ' ✓'), 'ok');
+      } finally {
+        gravOcupat = false;
+        renderitzarGravLlista();
+      }
+    }
+
+    // ---- Llista de gravacions ----
+    const GRAV_ESTATS = { pendent: 'Pendent', enviant: 'Processant…', fet: 'Processada', error: 'Error' };
+    async function renderitzarGravLlista() {
+      try { gravItems = (await gravStore.all()).sort((a, b) => b.creatEn.localeCompare(a.creatEn)); } catch (e) { gravItems = []; }
+      const pendents = gravItems.filter(i => i.estat !== 'fet').length;
+      const navBoto = document.querySelector('#pestanyes button[data-vista="gravar"]');
+      if (navBoto) navBoto.title = pendents ? pendents + ' gravacions pendents de processar' : '';
+      if (vistaActual !== 'gravar') return;
+      $('grav-compte').textContent = gravItems.length;
+      $('grav-processa').disabled = gravOcupat;
+      $('grav-processa').textContent = gravOcupat ? 'Processant…' : pendents ? `Processa (${pendents})` : 'Processa';
+      const info = $('grav-info');
+      if (navigator.onLine === false && pendents) {
+        info.textContent = `Sense connexió: ${pendents === 1 ? '1 gravació espera' : pendents + ' gravacions esperen'}. Es processaran quan tornis a tenir xarxa.`;
+        info.style.cssText = 'background:var(--warn-bg);color:var(--warn)';
+        info.classList.remove('hidden');
+      } else info.classList.add('hidden');
+      $('grav-netejar').classList.toggle('hidden', !gravItems.some(i => i.estat === 'fet' && i.aplicat));
+      if (!gravItems.length) { $('grav-llista').innerHTML = '<p class="text-center t3 py-4 text-[14px]">Encara no hi ha gravacions.</p>'; return; }
+      $('grav-llista').innerHTML = gravItems.map(i => {
+        const d = new Date(i.creatEn);
+        const quan = dataCurta(d);
+        const c = i.context || {};
+        const titol = [c.sessio, c.classe + (c.desdoblament && c.desdoblament !== 'General' ? ' · ' + c.desdoblament : '')].filter(Boolean).join(' · ') || 'Sense sessió';
+        const colorEstat = i.estat === 'fet' ? 't-ok' : i.estat === 'error' ? 't-ko' : i.estat === 'enviant' ? 't-accent' : 't-warn';
+        let res = '';
+        if (i.estat === 'fet' && i.resultat) {
+          const obs = i.resultat.observacions || [];
+          const sense = obs.filter(o => !o.alumne && !o.grupTreball).length;
+          const estatAplicat = i.aplicat
+            ? (i.afegides ? `<span class="t-ok">✓ ${i.afegides === 1 ? '1 observació afegida' : i.afegides + ' observacions afegides'} a les targetes</span>` : '<span class="t3">No s\'ha afegit res a les targetes (cap alumne d\'aquesta sessió)</span>')
+            : '<span class="t-warn">S\'afegirà a les targetes quan obris aquesta sessió a Avaluar</span>';
+          res = `<div class="space-y-1.5 text-[14px]">
+            ${i.resultat.duplicat ? '<div class="t3 text-[13px]">Ja s\'havia processat abans.</div>' : ''}
+            ${i.resultat.resum ? `<div class="t2">${esc(i.resultat.resum)}</div>` : ''}
+            ${obs.map(o => {
+              const qui = o.alumne ? o.alumne.nom + ' ' + o.alumne.cognoms : o.grupTreball ? 'Grup ' + o.grupTreball : (o.nomDit ? o.nomDit + ' (no reconegut)' : 'Sense alumne');
+              return `<div class="grav-obs ${esc(normalitzar(o.tipus || '').replace(/\s+/g, '-'))}"><b>${esc(qui)}</b> <span class="t3">· ${esc([o.codi, o.capacitat, o.tipus].filter(Boolean).join(' · '))}</span><div>${esc(gravPunt(o.observacio))}${o.accio ? ' <span class="t3">Proposta: ' + esc(o.accio) + '</span>' : ''}</div></div>`;
+            }).join('')}
+            <div class="text-[13px]">${estatAplicat}${sense ? ` <span class="t3">· ${sense} sense alumne reconegut (només al full)</span>` : ''}</div>
+          </div>`;
+        }
+        if (i.estat === 'error' || (i.estat === 'pendent' && i.error)) res = `<div class="text-[14px] ${i.estat === 'error' ? 't-ko' : 't-warn'}">${esc(i.error)}</div>`;
+        return `<article class="rounded-xl p-3 space-y-2" style="background:var(--field);border:1px solid var(--line)" data-id="${esc(i.id)}">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0"><div class="font-semibold truncate">${esc(titol)}</div>
+              <div class="text-[12px] t3">${esc(quan)} · ${gravTemps(i.durada)}${c.alumneActiu ? ' · targeta: ' + esc(c.alumneActiu) : ''}${c.notes ? ' · amb nota' : ''}</div></div>
+            <span class="text-[13px] font-semibold shrink-0 ${colorEstat} ${i.estat === 'enviant' ? 'animate-pulse' : ''}">${GRAV_ESTATS[i.estat] || i.estat}</span>
+          </div>
+          ${res}
+          <div class="flex flex-wrap gap-1.5">
+            ${i.blob ? `<button type="button" onclick="gravEscoltar('${esc(i.id)}', this)" class="btn btn-suau !py-1 text-[13px]">Escolta</button>` : ''}
+            ${i.estat === 'pendent' || i.estat === 'error' ? `<button type="button" onclick="gravProcessar()" class="btn btn-accent !py-1 text-[13px]">Processa</button>` : ''}
+            ${i.estat === 'fet' && !i.aplicat ? `<button type="button" onclick="gravObrirSessio('${esc(i.id)}')" class="btn btn-accent !py-1 text-[13px]">Obre la sessió</button>` : ''}
+            ${i.estat !== 'enviant' ? `<button type="button" onclick="gravEsborrar('${esc(i.id)}')" class="btn btn-perill !py-1 text-[13px]">Esborra</button>` : ''}
+          </div>
+          <div class="grav-reproductor"></div>
+        </article>`;
+      }).join('');
+    }
+
+    async function gravEscoltar(id, boto) {
+      const cont = boto.closest('article').querySelector('.grav-reproductor');
+      if (cont.firstChild) { cont.innerHTML = ''; return; }
+      const it = await gravStore.get(id); if (!it || !it.blob) return;
+      let u = gravUrls.get(id); if (!u) { u = URL.createObjectURL(it.blob); gravUrls.set(id, u); }
+      cont.innerHTML = `<audio controls src="${u}" class="w-full"></audio>`;
+      cont.firstChild.play().catch(() => {});
+    }
+
+    async function gravEsborrar(id) {
+      const it = await gravStore.get(id); if (!it) return;
+      if (it.estat !== 'fet' && !confirm('Aquesta gravació encara no s\'ha processat. Vols esborrar-la?')) return;
+      if (it.estat === 'fet' && !it.aplicat && !confirm('Les observacions d\'aquesta gravació encara no s\'han afegit a les targetes (sí que són al full). Vols esborrar-la?')) return;
+      await gravStore.del(id); renderitzarGravLlista();
+    }
+    async function gravEsborrarProcessades() {
+      for (const i of await gravStore.all()) if (i.estat === 'fet' && i.aplicat) await gravStore.del(i.id);
+      renderitzarGravLlista();
+    }
+
+    // Obre a Avaluar la sessió d'una gravació (les observacions s'hi afegeixen en carregar-la)
+    async function gravObrirSessio(id) {
+      const it = await gravStore.get(id); if (!it) return;
+      const c = it.context;
+      canviarVista('avaluar');
+      await posarCampsConfig({ curs: c.curs, modul: c.modul, classe: c.classe, desdoblament: c.desdoblament, sessio: c.sessio });
+      await carregarAlumnes();
+    }
+
+    async function gravInicialitzar() {
+      $('grav-guio').open = llegirLocal(GRAV_GUIO_OBERT) !== false;
+      $('grav-guio').addEventListener('toggle', () => { if (!gravRec) escriureLocal(GRAV_GUIO_OBERT, $('grav-guio').open); });
+      window.addEventListener('online', () => { if (gravOpcions.auto) gravProcessar(true); gravSincronitzar(); renderitzarGravLlista(); });
+      window.addEventListener('offline', () => renderitzarGravLlista());
+      await renderitzarGravLlista();
+      await gravCarregarEstat();
+      await gravAplicarPendents();
+      if (gravOpcions.auto && gravItems.some(i => i.estat !== 'fet')) gravProcessar(true);
+    }
+
+    // =====================================================================
     // INICI
     // =====================================================================
     $('curs').value = cursPerDefecte();
@@ -3458,6 +4282,7 @@ Salutacions.`;
       if (recuperat) { if (carregat) await posarCampsConfig(recuperat.config); else configPerPosar = recuperat.config; }
       renderitzarEsborranys();
       enviarCua();
+      gravInicialitzar();
     })();
   </script>
 </body>

@@ -11,6 +11,8 @@ function crearEntorn(opts = {}) {
   const cacheMap = new Map();
   const fitxers = [];
   let usuari = opts.usuari !== undefined ? opts.usuari : 'owner@x.cat';
+  const propietats = Object.assign({ GEMINI_API_KEY: 'clau-prova' }, opts.propietats || {});
+  const peticionsGemini = [];
 
   class Range {
     constructor(sheet, r, c, nr, nc) { Object.assign(this, { sheet, r, c, nr, nc }); }
@@ -101,8 +103,19 @@ function crearEntorn(opts = {}) {
       formatDate: (d, tz, p) => p.replace('yyyy', d.getFullYear()).replace('MM', pad(d.getMonth() + 1)).replace('dd', pad(d.getDate()))
         .replace('HH', pad(d.getHours())).replace('mm', pad(d.getMinutes())),
       getUuid: () => require('crypto').randomUUID(),
-      newBlob: (html) => ({ getAs: () => ({ setName(n) { this.name = n; this.html = html; return this; } }) })
+      newBlob: (html) => ({ getAs: () => ({ setName(n) { this.name = n; this.html = html; return this; } }) }),
+      base64Decode: b => Array.from(Buffer.from(b, 'base64')),
+      sleep: () => {}
     },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (propietats[k] === undefined ? null : propietats[k]) }) },
+    // Gemini simulat: opts.gemini(cos) retorna l'objecte JSON que "diria" Gemini (o { codi, text } per simular un error)
+    UrlFetchApp: { fetch: (url, o) => {
+      peticionsGemini.push({ url, o });
+      const r = opts.gemini ? opts.gemini(o && o.payload ? JSON.parse(o.payload) : null, url) : { transcripcio: '', resum: '', observacions: [] };
+      if (r && r.codi) return { getResponseCode: () => r.codi, getContentText: () => r.text || '' };
+      const cos = JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(r) }] } }] });
+      return { getResponseCode: () => 200, getContentText: () => cos, getAllHeaders: () => ({}) };
+    } },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
     MailApp: { getRemainingDailyQuota: () => opts.quota === undefined ? 100 : opts.quota, sendEmail: m => enviats.push(m) },
     CacheService: { getScriptCache: () => ({
@@ -126,7 +139,7 @@ function crearEntorn(opts = {}) {
   vm.runInContext(fs.readFileSync(require('path').join(__dirname, '..', 'code.gs'), 'utf8'), context);
 
   return {
-    ctx: context, ss, sheets, enviats, fitxers, estat, cacheMap,
+    ctx: context, ss, sheets, enviats, fitxers, estat, cacheMap, propietats, peticionsGemini,
     // Cada crida HTTP real comença amb la memòria per petició buida
     novaPeticio: () => { vm.runInContext('_full = null; _memo = {}; _marcaFull = undefined;', context); },
     setUsuari: u => { usuari = u; },
