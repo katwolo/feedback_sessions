@@ -180,6 +180,27 @@
       .columna-fixa { position: sticky; top: 8.5rem; max-height: calc(100vh - 10rem); overflow-y: auto; }
     }
 
+    /* ---------- Disseny net: botons rodons a les capçaleres, barra única, mode focus ---------- */
+    .boto-rodo { width: 40px; height: 40px; flex: none; border-radius: 9999px; background: rgba(255,255,255,.16); color: #fff;
+                 display: grid; place-items: center; position: relative; }
+    .boto-rodo.xip-actiu { background: #fff !important; color: var(--accent) !important; }
+    #progres, #desat-local { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .punt-filtre { position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 9999px; background: #fbbf24; box-shadow: 0 0 0 2px var(--hdr); }
+    .micro-barra { width: 46px; height: 46px; flex: none; border-radius: 9999px; background: #ef4444; color: #fff; display: flex; align-items: center;
+                   justify-content: center; gap: .35rem; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: 0 4px 12px rgba(239,68,68,.35); }
+    .micro-barra svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .micro-barra.on { width: auto; padding: 0 .9rem; background: #1e293b; animation: grav-pols 1.6s infinite; }
+    .micro-barra.on svg { color: #f87171; }
+    .boto-nav { width: 42px; height: 42px; flex: none; border-radius: 9999px; background: var(--card); color: var(--text);
+                display: grid; place-items: center; box-shadow: 0 1px 3px rgba(15,23,42,.12); font-size: 22px; }
+    .punt-alumne { width: 9px; height: 9px; border-radius: 9999px; background: var(--soft2); }
+    .punt-alumne.fet { background: var(--ok-fort); } .punt-alumne.comencat { background: #f59e0b; }
+    .punt-alumne.actual { background: var(--accent); transform: scale(1.35); }
+    .graella-rubrica { display: grid; gap: .5rem; grid-template-columns: repeat(var(--m), minmax(0, 1fr)); }
+    @media (min-width: 640px) { .graella-rubrica { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } }
+    .fila-menu { width: 100%; display: flex; align-items: center; gap: .75rem; padding: .85rem 1rem; text-align: left; }
+    .fila-menu .icona-menu { width: 40px; height: 40px; flex: none; border-radius: .75rem; display: grid; place-items: center; }
+
     .full-inferior { background: var(--card); border-radius: 1.25rem 1.25rem 0 0; }
     @media (min-width: 640px) { .full-inferior { border-radius: 1.25rem; } }
     .previ { background: var(--field); border: 1px solid var(--line); }
@@ -229,27 +250,34 @@
 
       <!-- Avaluar: resum de la sessió -->
       <div id="cap-avaluar">
-        <div class="flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <div class="text-[11px] uppercase tracking-wider opacity-75" id="cap-avaluar-etiqueta">Nova sessió</div>
+        <div class="flex items-center gap-2">
+          <div class="flex-1 min-w-0">
             <div class="text-lg font-bold leading-tight truncate" id="cap-avaluar-titol">Configura la sessió</div>
+            <div class="text-[13px] opacity-80 truncate" id="cap-avaluar-sub">Tria la classe i el supòsit</div>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button onclick="canviarDiscret()" class="boto-discret shrink-0 xip !py-1.5 !px-2.5 flex items-center gap-1 font-semibold" aria-pressed="false" title="Mode ocult: amaga les notes per si hi ha alumnes a prop"></button>
-            <button id="boto-canviar-sessio" onclick="obrirConfigSessio()" class="hidden shrink-0 xip !py-1.5 !px-3 flex items-center gap-1.5 font-semibold">
-              <svg class="ico ico-s" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Canviar
-            </button>
-          </div>
+          <button onclick="canviarDiscret()" class="boto-discret boto-rodo" aria-pressed="false" title="Mode ocult: amaga les notes per si hi ha alumnes a prop"></button>
+          <button id="boto-opcions-llista" onclick="obrirOpcionsLlista()" class="hidden boto-rodo" aria-label="Cercar, filtrar, ordenar i grups" title="Cercar, filtrar, ordenar i grups"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span id="punt-filtres" class="hidden punt-filtre"></span></button>
+          <button id="boto-canviar-sessio" onclick="obrirConfigSessio()" class="hidden boto-rodo" aria-label="Canviar de sessió" title="Canviar de sessió"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
         </div>
-        <div id="cap-avaluar-xips" class="hidden flex flex-wrap gap-1.5 mt-2"></div>
       </div>
 
       <!-- Resultats: filtres com a xips -->
       <div id="cap-resultats" class="hidden">
+        <!-- Sessió oberta: tornar, títol i menú d'accions -->
+        <div id="cap-sessio" class="hidden flex items-center gap-2">
+          <button id="boto-tornar-sessions" onclick="tancarDetallSessio()" class="boto-rodo" aria-label="Totes les sessions" title="Totes les sessions"><svg class="ico" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+          <div class="flex-1 min-w-0">
+            <div id="cap-sessio-titol" class="text-lg font-bold leading-tight truncate"></div>
+            <div id="cap-sessio-sub" class="text-[13px] opacity-80 truncate"></div>
+          </div>
+          <button onclick="canviarDiscret()" class="boto-discret boto-rodo" aria-pressed="false" title="Mode ocult: amaga les notes per si hi ha alumnes a prop"></button>
+          <button id="boto-accions-sessio" onclick="obrirFull('full-accions-sessio')" class="boto-rodo" aria-label="Més accions" title="Correu, PDF, CSV, esborrar"><svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
+        </div>
+        <div id="cap-resultats-filtres">
         <div class="flex items-center justify-between gap-2">
           <div class="text-lg font-bold">Resultats</div>
           <div class="flex items-center gap-1.5">
-            <button onclick="canviarDiscret()" class="boto-discret shrink-0 xip !py-1.5 !px-2.5 flex items-center gap-1 font-semibold" aria-pressed="false" title="Mode ocult: amaga les notes per si hi ha alumnes a prop"></button>
+            <button onclick="canviarDiscret()" class="boto-discret boto-rodo" aria-pressed="false" title="Mode ocult: amaga les notes per si hi ha alumnes a prop"></button>
             <select id="mode-resultats" onchange="canviarModeResultats(this.value)" aria-label="Vista" class="xip-select xip-select-actiu">
               <option value="sessio">Per sessió</option>
               <option value="alumne">Per alumne</option>
@@ -262,11 +290,15 @@
           <select id="resultats-modul" aria-label="Mòdul" onchange="cercarResultats()" class="xip-select"><option value="">Tots els mòduls</option></select>
           <select id="fitxa-alumne" aria-label="Alumne" onchange="cercarResultats()" class="xip-select hidden"><option value="">-</option></select>
         </div>
+        </div>
       </div>
 
       <!-- Configurar / Alumnat -->
       <div id="cap-simple" class="hidden">
-        <div class="text-lg font-bold" id="cap-simple-titol"></div>
+        <div class="flex items-center gap-2">
+          <button id="boto-tornar-mes" onclick="tornarAMes()" class="boto-rodo" aria-label="Tornar a Més" title="Tornar a Més"><svg class="ico" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+          <div class="text-lg font-bold flex-1 min-w-0 truncate" id="cap-simple-titol"></div>
+        </div>
       </div>
     </div>
   </header>
@@ -313,50 +345,10 @@
         <p id="avis-config" class="hidden text-[14px] t-warn rounded-xl p-3" style="background:var(--warn-bg)">Has canviat la configuració. Si prems "Carregar alumnes" s'obrirà aquesta altra sessió; la que tens oberta queda desada al mòbil i la podràs reprendre.</p>
       </section>
 
-      <section id="panell-grups" class="card hidden">
-        <button onclick="grupsOberts = !grupsOberts; renderitzarAssignacioGrups()" class="w-full flex items-center justify-between gap-2 p-4 text-left">
-          <span>
-            <span class="block font-semibold">Grups temporals</span>
-            <span id="resum-grups" class="block text-[13px] t3"></span>
-          </span>
-          <svg id="fletxa-grups" class="ico t3 transition" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
-        </button>
-        <div id="contingut-grups" class="hidden px-4 pb-4 space-y-3">
-          <div class="flex items-end gap-2">
-            <div class="w-24">
-              <label for="nombre-grups" class="lbl">Nº de grups</label>
-              <input type="number" id="nombre-grups" min="1" max="12" value="2" onchange="renderitzarAssignacioGrups()" class="camp">
-            </div>
-            <button onclick="crearGrupsAutomatics()" class="btn btn-accent flex-1">
-              <svg class="ico ico-s" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg> Crear a l'atzar
-            </button>
-            <button onclick="desferGrups()" class="btn btn-suau">Desfer</button>
-          </div>
-          <p class="text-[13px] t3">El/la coordinador/a (★) propaga les seves notes al grup, però no sobreescriu una nota que ja hagis posat a mà a un altre membre.</p>
-          <div id="llista-assignacio-grups" class="divisor"></div>
-        </div>
-      </section>
       </aside>
 
       <div class="space-y-3 min-w-0">
-      <div id="eines-panell" class="hidden space-y-2">
-        <div class="flex gap-2">
-        <label class="card flex-1 min-w-0 flex items-center gap-2 px-3">
-          <svg class="ico ico-s t3" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input type="search" id="cerca-alumne" oninput="aplicarVisibilitat()" placeholder="Cerca alumne" aria-label="Cerca alumne" class="flex-1 min-w-0 bg-transparent py-2.5 outline-none text-[16px]">
-        </label>
-        <button id="boto-pendents" onclick="filtrePendents = !filtrePendents; aplicarVisibilitat()" class="card shrink-0 px-4 font-semibold text-[15px]" aria-pressed="false">Pendents</button>
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="text-[13px] t3 shrink-0">Ordenar per</span>
-          <div class="seg flex-1 md:flex-none md:w-72 text-[14px]" role="group" aria-label="Ordre de la llista">
-            <button id="ordre-cognoms" onclick="canviarOrdre('cognoms')">Cognoms</button>
-            <button id="ordre-grups" onclick="canviarOrdre('grups')">Grups</button>
-          </div>
-        </div>
-        <p id="avis-sense-grups" class="hidden text-[13px] t3 px-1">Encara no hi ha grups: crea'ls a «Grups temporals» i la llista s'ordenarà per grup.</p>
-      </div>
-
+      <div id="barra-llista" class="hidden"></div>
       <section id="guia-inici" class="hidden card p-5 space-y-4"></section>
       <div id="llista-alumnes" class="space-y-2.5 md:space-y-0 md:grid md:grid-cols-2 md:gap-3 md:items-start">
         <p class="text-center t3 py-6 md:col-span-2">Tria la sessió i prem "Carregar alumnes" per començar.</p>
@@ -371,7 +363,6 @@
           <p class="text-center t3 py-6">Tria una classe per veure'n les sessions.</p>
         </section>
         <section id="detall-sessio-wrap" class="hidden space-y-3">
-          <button onclick="tancarDetallSessio()" class="btn btn-suau !py-1.5 !px-3 text-[14px]">‹ Totes les sessions</button>
           <div class="space-y-3 lg:space-y-0 lg:grid lg:grid-cols-[24rem_1fr] lg:gap-5 lg:items-start">
             <div class="space-y-3 columna-fixa">
               <div id="detall-sessio-resum"></div>
@@ -451,9 +442,12 @@
       </div>
     </div>
 
+    <!-- ============================ MÉS ============================ -->
+    <div id="vista-mes" class="hidden space-y-4 md:max-w-xl"></div>
+
     <!-- ============================ CONFIGURAR ============================ -->
     <div id="vista-configurar" class="hidden space-y-3">
-      <div class="seg seg-2x2 text-[14px] md:max-w-2xl" role="tablist">
+      <div id="cfg-pestanyes" class="hidden seg seg-2x2 text-[14px] md:max-w-2xl" role="tablist">
         <button id="cfg-tab-moduls" role="tab" onclick="canviarSubConfig('moduls')">Mòduls i supòsits</button>
         <button id="cfg-tab-desd" role="tab" onclick="canviarSubConfig('desd')">Desdoblaments</button>
         <button id="cfg-tab-comentaris" role="tab" onclick="canviarSubConfig('comentaris')">Comentaris</button>
@@ -552,11 +546,16 @@
   <div id="barra-exportar" class="hidden fixed inset-x-0 z-20 px-3" style="bottom: calc(64px + env(safe-area-inset-bottom))">
     <div class="contenidor card p-2.5 space-y-1.5" style="border:1px solid var(--soft2);box-shadow:0 8px 24px rgba(15,23,42,.25)">
       <div class="flex items-center gap-3">
-        <div class="flex-1 min-w-0">
-          <div id="progres" class="text-[14px] font-semibold"></div>
-          <div class="barra barra-ok mt-1"><div id="progres-barra" style="width:0%"></div></div>
-          <div id="desat-local" class="text-[12px] t3 mt-1"></div>
+        <div class="relative w-11 h-11 shrink-0" aria-hidden="true">
+          <svg viewBox="0 0 36 36" class="w-11 h-11" style="transform:rotate(-90deg)"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--soft2)" stroke-width="4"/>
+            <circle id="progres-anell" cx="18" cy="18" r="15" fill="none" stroke="var(--ok-fort)" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 94.25"/></svg>
+          <span id="progres-curt" class="absolute inset-0 grid place-items-center text-[11px] font-bold"></span>
         </div>
+        <div class="flex-1 min-w-0">
+          <div id="progres" class="text-[14px] font-semibold truncate"></div>
+          <div id="desat-local" class="text-[12px] t3 truncate"></div>
+        </div>
+        <button id="barra-micro" type="button" class="hidden micro-barra" onclick="gravClicBoto()" aria-label="Grava una observació" title="Grava una observació (la IA l'afegirà a la targeta de l'alumne)"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg><span id="barra-micro-temps" class="hidden text-[14px]"></span></button>
         <button onclick="exportarDades()" class="btn btn-ok">
           <svg class="ico ico-s" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Exportar
         </button>
@@ -571,19 +570,84 @@
       <svg class="ico t-accent" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
       Sessions/Supòsits
     </div>
-    <div class="nav-botons contenidor grid grid-cols-5 text-[12px] font-semibold">
+    <div class="nav-botons contenidor grid grid-cols-3 text-[12px] font-semibold">
       <button data-vista="avaluar" onclick="canviarVista('avaluar')" class="flex flex-col items-center gap-0.5 pt-2 pb-2.5">
         <svg class="ico" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Avaluar</button>
-      <button data-vista="gravar" onclick="canviarVista('gravar')" class="flex flex-col items-center gap-0.5 pt-2 pb-2.5">
-        <svg class="ico" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg>Gravar</button>
       <button data-vista="resultats" onclick="canviarVista('resultats')" class="flex flex-col items-center gap-0.5 pt-2 pb-2.5">
         <svg class="ico" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/></svg>Resultats</button>
-      <button data-vista="configurar" onclick="canviarVista('configurar')" class="flex flex-col items-center gap-0.5 pt-2 pb-2.5">
-        <svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3"/></svg>Configurar</button>
-      <button data-vista="importar" onclick="canviarVista('importar')" class="flex flex-col items-center gap-0.5 pt-2 pb-2.5">
-        <svg class="ico" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>Alumnat</button>
+      <button data-vista="mes" onclick="canviarVista('mes')" class="flex flex-col items-center gap-0.5 pt-2 pb-2.5">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Més</button>
     </div>
   </nav>
+
+  <!-- ============================ FULLS INFERIORS ============================ -->
+  <div id="full-opcions-llista" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center sm:p-4" onclick="if (event.target === this) tancarFull('full-opcions-llista')">
+    <div class="full-inferior w-full max-w-md md:max-w-xl p-4 md:p-5 space-y-4 max-h-[90vh] overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="full-opcions-titol">
+      <div class="flex justify-between items-center gap-2">
+        <h3 id="full-opcions-titol" class="font-bold text-[17px]">Llista d'alumnes</h3>
+        <button onclick="tancarFull('full-opcions-llista')" class="t3 text-xl leading-none" aria-label="Tancar">✕</button>
+      </div>
+      <div id="eines-panell" class="hidden space-y-2">
+        <div class="flex gap-2">
+        <label class="flex-1 min-w-0 flex items-center gap-2 px-3 rounded-xl" style="background:var(--field);border:1px solid var(--line)">
+          <svg class="ico ico-s t3" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="cerca-alumne" oninput="aplicarVisibilitat()" placeholder="Cerca alumne" aria-label="Cerca alumne" class="flex-1 min-w-0 bg-transparent py-2.5 outline-none text-[16px]">
+        </label>
+        <button id="boto-pendents" onclick="filtrePendents = !filtrePendents; aplicarVisibilitat()" class="shrink-0 px-4 rounded-xl font-semibold text-[15px]" style="background:var(--soft)" aria-pressed="false">Només pendents</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-[13px] t3 shrink-0">Ordenar per</span>
+          <div class="seg flex-1 md:flex-none md:w-72 text-[14px]" role="group" aria-label="Ordre de la llista">
+            <button id="ordre-cognoms" onclick="canviarOrdre('cognoms')">Cognoms</button>
+            <button id="ordre-grups" onclick="canviarOrdre('grups')">Grups</button>
+          </div>
+        </div>
+        <p id="avis-sense-grups" class="hidden text-[13px] t3 px-1">Encara no hi ha grups: crea'ls a «Grups temporals» i la llista s'ordenarà per grup.</p>
+      </div>
+
+      <section id="panell-grups" class="hidden rounded-xl" style="border:1px solid var(--line)">
+        <button onclick="grupsOberts = !grupsOberts; renderitzarAssignacioGrups()" class="w-full flex items-center justify-between gap-2 p-4 text-left">
+          <span>
+            <span class="block font-semibold">Grups temporals</span>
+            <span id="resum-grups" class="block text-[13px] t3"></span>
+          </span>
+          <svg id="fletxa-grups" class="ico t3 transition" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id="contingut-grups" class="hidden px-4 pb-4 space-y-3">
+          <div class="flex items-end gap-2">
+            <div class="w-24">
+              <label for="nombre-grups" class="lbl">Nº de grups</label>
+              <input type="number" id="nombre-grups" min="1" max="12" value="2" onchange="renderitzarAssignacioGrups()" class="camp">
+            </div>
+            <button onclick="crearGrupsAutomatics()" class="btn btn-accent flex-1">
+              <svg class="ico ico-s" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg> Crear a l'atzar
+            </button>
+            <button onclick="desferGrups()" class="btn btn-suau">Desfer</button>
+          </div>
+          <p class="text-[13px] t3">El/la coordinador/a (★) propaga les seves notes al grup, però no sobreescriu una nota que ja hagis posat a mà a un altre membre.</p>
+          <div id="llista-assignacio-grups" class="divisor"></div>
+        </div>
+      </section>
+      <button onclick="tancarFull('full-opcions-llista')" class="btn btn-prim w-full">Fet</button>
+    </div>
+  </div>
+
+  <div id="full-accions-sessio" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center sm:p-4" onclick="if (event.target === this) tancarFull('full-accions-sessio')">
+    <div class="full-inferior w-full max-w-md p-3 space-y-1" role="dialog" aria-modal="true" aria-label="Accions de la sessió">
+      <button onclick="tancarFull('full-accions-sessio'); obrirModalCorreu()" class="fila-menu rounded-xl"><span class="icona-menu" style="background:var(--accent-soft);color:var(--accent-text)"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><span class="flex-1 font-semibold">Enviar correu als alumnes</span></button>
+      <button onclick="tancarFull('full-accions-sessio'); crearPdfSessio()" class="fila-menu rounded-xl"><span class="icona-menu" style="background:var(--soft)"><svg class="ico" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg></span><span class="flex-1 font-semibold">Informe PDF a Drive</span></button>
+      <button onclick="tancarFull('full-accions-sessio'); descarregarCsvSessio()" class="fila-menu rounded-xl"><span class="icona-menu" style="background:var(--soft)"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></span><span class="flex-1 font-semibold">Descarregar CSV (Excel)</span></button>
+      <button onclick="tancarFull('full-accions-sessio'); confirmarEsborrarSessio()" class="fila-menu rounded-xl t-ko"><span class="icona-menu" style="background:var(--ko-bg)"><svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></span><span class="flex-1 font-semibold">Esborrar la sessió</span></button>
+      <button onclick="tancarFull('full-accions-sessio')" class="btn btn-suau w-full !mt-2">Cancel·lar</button>
+    </div>
+  </div>
+
+  <div id="full-alumne" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center sm:p-4" onclick="if (event.target === this) tancarFullAlumne()">
+    <div class="full-inferior w-full max-w-md md:max-w-xl p-4 md:p-5 space-y-3 max-h-[92vh] overflow-y-auto" role="dialog" aria-modal="true">
+      <div class="mx-auto w-10 h-1.5 rounded-full sm:hidden" style="background:var(--soft2)"></div>
+      <div id="full-alumne-cos" class="space-y-3"></div>
+    </div>
+  </div>
 
   <!-- ============================ GRAVADORA: BOTÓ FLOTANT I PLANTILLES ============================ -->
   <button id="grav-fab" type="button" class="hidden grav-fab" onclick="gravClicBoto()" aria-label="Grava una observació">
@@ -875,7 +939,7 @@
       document.querySelectorAll('.boto-discret').forEach(b => {
         b.setAttribute('aria-pressed', modeDiscret);
         b.classList.toggle('xip-actiu', modeDiscret);
-        b.innerHTML = modeDiscret ? ICO_ULL_TANCAT + 'Ocult' : ICO_ULL + 'Ocultar';
+        b.innerHTML = modeDiscret ? ICO_ULL_TANCAT + '<span class="sr-only">Ocult</span>' : ICO_ULL + '<span class="sr-only">Ocultar</span>';
         b.title = modeDiscret ? 'Mode ocult activat: toca per tornar a veure les notes' : 'Mode ocult: amaga les notes per si hi ha alumnes a prop';
       });
     }
@@ -893,22 +957,86 @@
     let vistaActual = 'avaluar';
     let resultatsCercats = false;
 
+    // Les seccions de "Més" (configurar, gravadora, alumnat) s'obren des de la pestanya Més
+    const TITOLS_CONFIG = { moduls: 'Mòduls i supòsits', desd: 'Desdoblaments', comentaris: 'Comentaris ràpids', aparenca: 'Aparença' };
+
     function canviarVista(v) {
       vistaActual = v;
-      ['avaluar', 'gravar', 'resultats', 'configurar', 'importar'].forEach(nom => $('vista-' + nom).classList.toggle('hidden', nom !== v));
+      ['avaluar', 'gravar', 'resultats', 'mes', 'configurar', 'importar'].forEach(nom => $('vista-' + nom).classList.toggle('hidden', nom !== v));
+      const pestanya = ['configurar', 'gravar', 'importar'].includes(v) ? 'mes' : v;
       document.querySelectorAll('#pestanyes button').forEach(b => {
-        if (b.dataset.vista === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+        if (b.dataset.vista === pestanya) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
       });
       $('cap-avaluar').classList.toggle('hidden', v !== 'avaluar');
       $('cap-resultats').classList.toggle('hidden', v !== 'resultats');
       $('cap-simple').classList.toggle('hidden', v === 'avaluar' || v === 'resultats');
-      $('cap-simple-titol').textContent = v === 'configurar' ? 'Configurar' : v === 'gravar' ? 'Gravar observacions' : 'Alumnat';
+      $('boto-tornar-mes').classList.toggle('hidden', v === 'mes');
+      $('cap-simple-titol').textContent = v === 'configurar' ? (TITOLS_CONFIG[subConfig] || 'Configurar') : v === 'gravar' ? 'Gravadora' : v === 'importar' ? 'Importar alumnat' : 'Més';
+      if (v === 'mes') renderitzarMes();
       $('barra-exportar').classList.toggle('hidden', v !== 'avaluar' || estudiants.length === 0);
       if (v === 'configurar') { if (!configuracio) carregarConfiguracio(); canviarSubConfig(subConfig); }
       if (v === 'resultats' && !resultatsCercats) cercarResultats();
       if (v === 'gravar') gravEntrar();
       gravActualitzarFab();
       window.scrollTo(0, 0);
+    }
+
+    function obrirSeccio(nom) {
+      if (nom === 'gravar' || nom === 'importar') { canviarVista(nom); return; }
+      subConfig = nom;
+      canviarVista('configurar');
+    }
+
+    function tornarAMes() {
+      if (vistaActual === 'configurar' && subConfig === 'desd' && desdCanvis && !confirm('Tens canvis de desdoblaments sense desar. Sortir igualment?')) return;
+      if (vistaActual === 'configurar' && subConfig === 'comentaris' && comentarisCanvis && !confirm('Tens canvis als comentaris sense desar. Sortir igualment?')) return;
+      if (subConfig === 'desd') desdCanvis = false;
+      if (subConfig === 'comentaris') comentarisCanvis = false;
+      canviarVista('mes');
+    }
+
+    // ---- Pestanya "Més": llista ordenada de tot el que no és avaluar ni resultats ----
+    function renderitzarMes() {
+      const moduls = cataleg ? cataleg.moduls.length : 0;
+      const suposits = cataleg && cataleg.suposits ? Object.values(cataleg.suposits).reduce((a, l) => a + (l || []).length, 0) : 0;
+      const classes = cataleg ? cataleg.classes.length : 0;
+      const pendentsGrav = (typeof gravItems !== 'undefined' && gravItems) ? gravItems.filter(i => i.estat !== 'fet').length : 0;
+      const tema = { auto: 'Automàtic', clar: 'Clar', fosc: 'Fosc' }[temaActual()];
+      const fila = (id, color, icona, titol, sub) => `
+        <button id="mes-${id}" onclick="obrirSeccio('${id}')" class="fila-menu">
+          <span class="icona-menu" style="${COLORS_MENU[color]}">${icona}</span>
+          <span class="flex-1 min-w-0"><span class="block font-semibold">${titol}</span><span class="block text-[13px] t3 truncate">${sub}</span></span>
+          <span class="t3 text-xl">›</span></button>`;
+      const COLORS_MENU = {
+        accent: 'background:var(--accent-soft);color:var(--accent-text)', warn: 'background:var(--warn-bg);color:var(--warn)',
+        ko: 'background:var(--ko-bg);color:var(--ko)', ok: 'background:var(--ok-bg);color:var(--ok)', soft: 'background:var(--soft);color:var(--text2)'
+      };
+      const grup = (titol, files) => `<div><div class="px-2 pb-1.5 titol-seccio">${titol}</div><section class="card divisor overflow-hidden">${files}</section></div>`;
+      const ICO = {
+        moduls: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3"/></svg>',
+        comentaris: '<svg class="ico" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+        gravar: '<svg class="ico" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg>',
+        importar: ICONES.alumnes,
+        desd: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 3v18M3 8h6M3 16h6M15 8h6M15 16h6"/></svg>',
+        aparenca: '<svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/></svg>'
+      };
+      $('vista-mes').innerHTML =
+        grup('Avaluació',
+          fila('moduls', 'accent', ICO.moduls, 'Mòduls, supòsits i ítems', `${moduls} mòdul${moduls === 1 ? '' : 's'} · ${suposits} supòsit${suposits === 1 ? '' : 's'}`) +
+          fila('comentaris', 'warn', ICO.comentaris, 'Comentaris ràpids', `${comentaris.length} comentari${comentaris.length === 1 ? '' : 's'}`) +
+          fila('gravar', 'ko', ICO.gravar, 'Gravadora (IA)', pendentsGrav ? `${pendentsGrav} gravació${pendentsGrav === 1 ? '' : 'ns'} pendent${pendentsGrav === 1 ? '' : 's'} · guió i opcions` : 'Gravacions, guió i opcions')) +
+        grup('Alumnat',
+          fila('importar', 'ok', ICO.importar, 'Importar de Classroom', `${classes} classe${classes === 1 ? '' : 's'} al llistat`) +
+          fila('desd', 'accent', ICO.desd, 'Desdoblaments', 'Assignar alumnes a D1, D2...')) +
+        grup('Aplicació', fila('aparenca', 'soft', ICO.aparenca, 'Aparença', 'Tema: ' + tema)) +
+        `<p class="text-center text-[12px] t3 px-4">Per gravar observacions mentre avalues, fes servir el micròfon de la barra d'Avaluar.</p>`;
+    }
+
+    // ---- Fulls inferiors (opcions de la llista, accions de la sessió) ----
+    function obrirFull(id) { $(id).classList.remove('hidden'); }
+    function tancarFull(id) { $(id).classList.add('hidden'); }
+    function obrirOpcionsLlista() {
+      obrirFull('full-opcions-llista');
     }
 
     // =====================================================================
@@ -940,7 +1068,7 @@
         ${pas(1, teAlumnes, 'Importa l\'alumnat', 'Porta els alumnes d\'un curs de Google Classroom (amb el seu correu).',
           `<button onclick="canviarVista('importar')" class="btn btn-prim !py-2 text-[14px]">${ICONES.alumnes} Anar a Alumnat</button>`)}
         ${pas(2, teSuposits, 'Configura els ítems i els supòsits', 'Crea un mòdul, els ítems que vols avaluar (amb el seu pes) i els supòsits pràctics.',
-          `<button onclick="canviarVista('configurar')" class="btn btn-prim !py-2 text-[14px]">${ICONES.configurar} Anar a Configurar</button>`)}
+          `<button onclick="obrirSeccio('moduls')" class="btn btn-prim !py-2 text-[14px]">${ICONES.configurar} Anar a Configurar</button>`)}
         ${pas(3, false, 'Avalua', 'Tria la classe i el supòsit a «Configuració de la sessió» i prem «Carregar alumnes».')}`;
       guia.classList.remove('hidden');
     }
@@ -1128,16 +1256,13 @@
     // Capçalera de la vista Avaluar: resum de la sessió carregada
     function actualitzarCapcaleraAvaluar() {
       const carregada = estudiants.length > 0;
-      $('cap-avaluar-etiqueta').textContent = carregada ? 'Avaluant' : 'Nova sessió';
       $('cap-avaluar-titol').textContent = carregada ? (configCarregada && configCarregada.sessio || 'Sessió sense nom') : 'Configura la sessió';
       $('boto-canviar-sessio').classList.toggle('hidden', !carregada);
-      const xips = $('cap-avaluar-xips');
-      xips.classList.toggle('hidden', !carregada);
-      if (carregada && configCarregada) {
-        const c = configCarregada;
-        xips.innerHTML = [c.modul, c.classe + (c.desdoblament && c.desdoblament !== 'General' ? ' · ' + c.desdoblament : ''), c.curs]
-          .filter(Boolean).map(t => `<span class="xip">${esc(t)}</span>`).join('');
-      }
+      $('boto-opcions-llista').classList.toggle('hidden', !carregada);
+      const c = configCarregada;
+      $('cap-avaluar-sub').textContent = carregada && c
+        ? [c.modul, c.classe + (c.desdoblament && c.desdoblament !== 'General' ? ' · ' + c.desdoblament : ''), c.curs].filter(Boolean).join(' · ')
+        : 'Tria la classe i el supòsit';
     }
 
     function obrirConfigSessio() {
@@ -1246,7 +1371,7 @@
           return `<button type="button" onclick="clicNota(${i}, ${j}, ${Number(n.valor)})" aria-pressed="${actiu}" title="${esc(n.nom)} = ${esc(n.valor)}"
                     class="opcio ${actiu ? 'opcio-activa' : ''} px-1 py-1.5 leading-tight text-[14px]">${esc(n.nom)}<br><span class="text-[12px] font-normal opacity-80">${fmtValor(n.valor)}</span></button>`;
         }).join('');
-        return `<div data-crit="${j}">${capcalera}<div class="grid gap-1.5" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${botons}</div></div>`;
+        return `<div data-crit="${j}">${capcalera}<div class="graella-rubrica" style="--n:${cols};--m:${c.nivells.length <= 3 ? cols : 2}">${botons}</div></div>`;
       }
 
       const rapides = NOTES_RAPIDES.map(v => {
@@ -1298,25 +1423,31 @@
       if (!obert) return cap;
 
       const obs = observacionsIndividuals[clau] || '';
-      const xipsIndiv = htmlXipsComentaris(i, 'indiv', obs);
-      const obsHtml = obs || observacioOberta[i]
-        ? `<textarea placeholder="Observacions de ${esc(alumne.nom)}..." rows="2" aria-label="Observacions individuals"
-                     oninput="canviarObservacioIndividual(${i}, this.value)" class="camp">${esc(obs)}</textarea>`
-        : `<button type="button" onclick="observacioOberta[${i}] = true; renderitzarTarjeta(${i}); document.querySelector('#tarjeta-${i} textarea').focus()" class="btn btn-vora w-full !justify-start">
-             <svg class="ico ico-s" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Afegir observació</button>`;
+      const obsGrup = esCoordinador ? (observacionsGrup[grupId] || '') : '';
+      const ICO_COMENTARI = '<svg class="ico ico-s shrink-0" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+      // Observacions plegades en una línia (amb un tros del text, si n'hi ha) fins que les obres
+      const seccioObs = observacioOberta[i] ? `
+        <div class="space-y-2 border-t linia pt-3">
+          <div class="flex justify-between items-center"><span class="lbl !mb-0">Observacions</span>
+            <button type="button" onclick="observacioOberta[${i}] = false; renderitzarTarjeta(${i})" class="text-[13px] t3 font-semibold">Amagar</button></div>
+          <textarea placeholder="Observacions de ${esc(alumne.nom)}..." rows="2" aria-label="Observacions individuals"
+                    oninput="canviarObservacioIndividual(${i}, this.value)" class="camp">${esc(obs)}</textarea>
+          ${htmlXipsComentaris(i, 'indiv', obs)}
+          ${esCoordinador ? `
+            <span class="lbl t-warn !mt-3">★ Observacions del grup ${grupId} (s'apliquen a tot el grup)</span>
+            <textarea placeholder="Observacions del grup..." rows="2" aria-label="Observacions del grup"
+                      oninput="canviarObservacioGrup(${grupId}, this.value)" class="camp">${esc(obsGrup)}</textarea>
+            ${htmlXipsComentaris(i, 'grup', obsGrup)}` : ''}
+        </div>` : `
+        <button type="button" onclick="obrirObservacions(${i})" class="w-full flex items-center gap-2 border-t linia pt-3 text-left text-[15px] t2">
+          ${ICO_COMENTARI}<span class="flex-1 min-w-0 truncate">${obs || obsGrup ? esc([obs, obsGrup].filter(Boolean).join(' · ')) : 'Afegir observació i comentaris ràpids'}</span><span class="t3 text-lg">›</span>
+        </button>`;
 
       return `${cap}
-        <div class="px-4 pb-4 space-y-4">
+        <div class="px-4 pb-4 space-y-5">
           <div class="barra"><div id="barra-${i}" style="width:${percent}%"></div></div>
-          <div class="grid gap-4 lg:grid-cols-2 lg:gap-x-6">${criteris.map((c, j) => htmlCriteri(i, j, c, clau)).join('')}</div>
-          <div class="space-y-2">${obsHtml}${xipsIndiv}</div>
-          ${esCoordinador ? `
-            <div class="space-y-2">
-              <span class="lbl t-warn">★ Observacions del grup ${grupId} (s'apliquen a tot el grup)</span>
-              <textarea placeholder="Observacions del grup..." rows="2" aria-label="Observacions del grup"
-                        oninput="canviarObservacioGrup(${grupId}, this.value)" class="camp">${esc(observacionsGrup[grupId] || '')}</textarea>
-              ${htmlXipsComentaris(i, 'grup', observacionsGrup[grupId] || '')}
-            </div>` : ''}
+          <div class="grid gap-5 lg:grid-cols-2 lg:gap-x-6">${criteris.map((c, j) => htmlCriteri(i, j, c, clau)).join('')}</div>
+          ${seccioObs}
           <button type="button" onclick="anarSeguentPendent(${i})" class="btn btn-accent w-full">Següent pendent ›</button>
         </div>`;
     }
@@ -1361,6 +1492,7 @@
     function clicComentari(i, tipus, k) {
       const c = comentarisDelModul()[k];
       const clau = clauAlumne(estudiants[i]);
+      observacioOberta[i] = true;
       if (tipus === 'grup') {
         const g = grups[clau];
         canviarObservacioGrup(g, alternarComentari(observacionsGrup[g], c));
@@ -1420,6 +1552,63 @@
       });
     }
 
+    // ---- Mode focus: un alumne a la vegada (per defecte al mòbil i a la tauleta) ----
+    const CLAU_MODE_FOCUS = 'avaluador_mode_focus';
+    let modeFocus = true;
+
+    function obrirObservacions(i) {
+      observacioOberta[i] = true;
+      renderitzarTarjeta(i);
+      const t = document.querySelector('#tarjeta-' + i + ' textarea');
+      if (t) t.focus();
+    }
+
+    function alumnesVisibles() { return ordreVisual().filter(visible); }
+
+    function canviarModeFocus() {
+      modeFocus = !modeFocus;
+      escriureLocal(CLAU_MODE_FOCUS, modeFocus);
+      if (modeFocus && alumneObert < 0) alumneObert = alumnesVisibles()[0] !== undefined ? alumnesVisibles()[0] : -1;
+      renderitzarLlista();
+      window.scrollTo(0, 0);
+    }
+
+    function moureFocus(direccio) {
+      const vis = alumnesVisibles();
+      if (!vis.length) return;
+      const pos = vis.indexOf(alumneObert);
+      obrirAlumne(vis[(pos + direccio + vis.length) % vis.length]);
+    }
+
+    function renderitzarBarraLlista() {
+      const barra = $('barra-llista');
+      if (!estudiants.length) { barra.classList.add('hidden'); return; }
+      barra.classList.remove('hidden');
+      const filtrat = filtrePendents || ($('cerca-alumne').value || '').trim() !== '';
+      $('punt-filtres').classList.toggle('hidden', !filtrat);
+      const ICO_LLISTA = '<svg class="ico ico-s" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>';
+      if (!modeFocus) {
+        barra.className = 'flex justify-end';
+        barra.innerHTML = `<button onclick="canviarModeFocus()" class="btn btn-suau !py-1.5 text-[14px]">Veure d'un en un</button>`;
+        return;
+      }
+      const vis = alumnesVisibles();
+      const pos = vis.indexOf(alumneObert);
+      barra.className = 'flex items-center gap-2';
+      barra.innerHTML = `
+        <button onclick="moureFocus(-1)" class="boto-nav" aria-label="Alumne anterior">‹</button>
+        <div class="flex-1 min-w-0 text-center">
+          <div class="font-semibold text-[14px]">${vis.length ? `Alumne ${pos + 1} de ${vis.length}` : 'Cap alumne amb aquest filtre'}${filtrat ? ' <span class="t3 font-normal">(filtrat)</span>' : ''}</div>
+          <div class="flex flex-wrap justify-center gap-1.5 mt-1.5">${vis.map(i => {
+            const fets = itemsOmplerts(i);
+            const classe = i === alumneObert ? 'actual' : fets === criteris.length ? 'fet' : fets > 0 ? 'comencat' : '';
+            return `<button onclick="obrirAlumne(${i})" class="punt-alumne ${classe}" aria-label="${esc(estudiants[i].cognoms + ', ' + estudiants[i].nom)}" title="${esc(estudiants[i].cognoms + ', ' + estudiants[i].nom)}"></button>`;
+          }).join('')}</div>
+        </div>
+        <button onclick="moureFocus(1)" class="boto-nav" aria-label="Alumne següent">›</button>
+        <button onclick="canviarModeFocus()" class="boto-nav" aria-label="Veure la llista de tots els alumnes" title="Veure la llista">${ICO_LLISTA}</button>`;
+    }
+
     function renderitzarLlista() {
       const contenidor = $('llista-alumnes');
       $('eines-panell').classList.toggle('hidden', estudiants.length === 0);
@@ -1437,6 +1626,10 @@
 
       const perGrups = ordreLlista === 'grups';
       const hiHaGrups = Object.keys(grups).length > 0;
+      if (modeFocus && (alumneObert < 0 || alumneObert >= estudiants.length)) {
+        const primer = ordreVisual().find(i => !esComplet(i)) ;
+        alumneObert = primer !== undefined ? primer : ordreVisual()[0];
+      }
       $('ordre-cognoms').className = perGrups ? '' : 'seg-tab';
       $('ordre-grups').className = perGrups ? 'seg-tab' : '';
       $('avis-sense-grups').classList.toggle('hidden', !perGrups || hiHaGrups);
@@ -1446,7 +1639,7 @@
       ordreVisual().forEach(i => {
         const a = estudiants[i];
         const g = String(grupDe(i));
-        if (perGrups && hiHaGrups && g !== grupAnterior) { html += htmlCapGrup(g); grupAnterior = g; }
+        if (perGrups && hiHaGrups && !modeFocus && g !== grupAnterior) { html += htmlCapGrup(g); grupAnterior = g; }
         html += `<article id="tarjeta-${i}" data-grup="${esc(g)}" data-cerca="${esc(normalitzar(a.nom + ' ' + a.cognoms))}" class="card ${i === alumneObert ? 'card-activa md:col-span-2' : ''}">${htmlTarjeta(i)}</article>`;
       });
       contenidor.innerHTML = html;
@@ -1470,11 +1663,15 @@
     }
 
     function obrirAlumne(i) {
+      if (modeFocus && i === alumneObert) return; // en mode focus la targeta sempre està oberta
       const anterior = alumneObert;
       alumneObert = alumneObert === i ? -1 : i;
       if (anterior >= 0) renderitzarTarjeta(anterior);
-      if (alumneObert >= 0) {
-        renderitzarTarjeta(alumneObert);
+      if (alumneObert >= 0) renderitzarTarjeta(alumneObert);
+      if (modeFocus) {
+        aplicarVisibilitat();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (alumneObert >= 0) {
         const el = $('tarjeta-' + alumneObert);
         if (el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
       }
@@ -1495,7 +1692,7 @@
       const seg = seguentPendent(i);
       if (seg === -1 || seg === i) {
         mostrarAvis(seg === -1 ? 'Tots els alumnes estan avaluats. Ja pots exportar.' : 'Aquest és l\'últim alumne pendent.', 'ok');
-        if (seg === -1) obrirAlumne(i); // plega la targeta
+        if (seg === -1 && !modeFocus) obrirAlumne(i); // plega la targeta
         return;
       }
       obrirAlumne(seg);
@@ -1506,8 +1703,10 @@
       let complets = 0;
       estudiants.forEach((_, i) => { if (esComplet(i)) complets++; });
       $('progres').textContent = total ? `${complets} de ${total} avaluats` : '';
-      $('progres-barra').style.width = (total ? Math.round(complets / total * 100) : 0) + '%';
+      $('progres-curt').textContent = total ? `${complets}/${total}` : '';
+      $('progres-anell').setAttribute('stroke-dasharray', `${total ? (complets / total * 94.25).toFixed(2) : 0} 94.25`);
       actualitzarCapsGrup();
+      if (modeFocus) renderitzarBarraLlista();
     }
 
     function mostrarStatus(html, color) {
@@ -1525,9 +1724,18 @@
     }
 
     function aplicarVisibilitat() {
+      if (modeFocus && estudiants.length && (alumneObert < 0 || !visible(alumneObert))) {
+        const primer = alumnesVisibles()[0];
+        if (primer !== undefined && primer !== alumneObert) {
+          const anterior = alumneObert;
+          alumneObert = primer;
+          if (anterior >= 0) renderitzarTarjeta(anterior);
+          renderitzarTarjeta(primer);
+        }
+      }
       estudiants.forEach((_, i) => {
         const el = $('tarjeta-' + i);
-        if (el) el.classList.toggle('hidden', !visible(i));
+        if (el) el.classList.toggle('hidden', !visible(i) || (modeFocus && i !== alumneObert));
       });
       // Capçaleres de grup: s'amaguen si cap dels seus alumnes es veu
       document.querySelectorAll('#llista-alumnes .cap-grup').forEach(cap => {
@@ -1535,6 +1743,7 @@
           .some(el => el.dataset.grup === cap.dataset.grup && !el.classList.contains('hidden'));
         cap.classList.toggle('hidden', !hiHaVisible);
       });
+      renderitzarBarraLlista();
       const boto = $('boto-pendents');
       boto.setAttribute('aria-pressed', filtrePendents);
       boto.style.background = filtrePendents ? 'var(--accent)' : '';
@@ -2141,10 +2350,24 @@
         </button>`).join('');
     }
 
+    let resumObert = false;  // estadístiques de la sessió desplegades
+    let avalObert = false;   // bloc d'autoavaluació desplegat
+
+    function mostrarCapSessio(s) {
+      $('cap-sessio').classList.toggle('hidden', !s);
+      $('cap-resultats-filtres').classList.toggle('hidden', !!s);
+      if (!s) return;
+      $('cap-sessio-titol').textContent = s.sessioAvaluada;
+      $('cap-sessio-sub').textContent = [s.modul, s.classe + (s.desdoblament !== 'General' ? ' · ' + s.desdoblament : ''), String(s.data).split(' ')[0]].join(' · ');
+    }
+
     async function obrirSessio(idx) {
       const s = sessionsListades[idx];
       sessioOberta = s;
       resultatObert = -1;
+      resumObert = false;
+      avalObert = false;
+      mostrarCapSessio(s);
       $('pdf-status').textContent = '';
       $('llista-sessions-wrap').classList.add('hidden');
       $('detall-sessio-wrap').classList.remove('hidden');
@@ -2182,26 +2405,23 @@
         return { nom: c.nom, mitjana: valors.length ? valors.reduce((a, b) => a + b, 0) / valors.length : null };
       }).filter(x => x.mitjana !== null).sort((a, b) => a.mitjana - b.mitjana);
 
-      const accio = (onclick, etiqueta, path, classe) => `
-        <button onclick="${onclick}" class="btn ${classe || 'btn-suau'} flex-col !gap-1 !py-2.5 text-[13px]">
-          <svg class="ico" viewBox="0 0 24 24">${path}</svg>${etiqueta}</button>`;
+      const suspesos = notesFinals.length - aprovats;
+      $('cap-sessio-sub').textContent = [s.modul, s.classe + (s.desdoblament !== 'General' ? ' · ' + s.desdoblament : ''),
+        String(s.data).split(' ')[0], resultatsSessio.length + ' alumnes'].join(' · ');
 
+      // Resum en una línia; les estadístiques, només si les demanes
       $('detall-sessio-resum').innerHTML = `
-        <article class="card card-activa p-4 space-y-4">
-          <div class="flex justify-between items-start gap-3">
-            <div class="min-w-0">
-              <h2 class="text-[18px] font-bold">${esc(s.sessioAvaluada)}</h2>
-              <div class="text-[13px] t3">${esc(s.modul)} · ${esc(s.classe)}${s.desdoblament !== 'General' ? ' (' + esc(s.desdoblament) + ')' : ''} · ${esc(String(s.data).split(' ')[0])} · ${resultatsSessio.length} alumnes</div>
+        <article class="card p-4 space-y-4">
+          <div class="flex items-center gap-4">
+            ${mitjana !== null ? `<div class="sensible shrink-0"><div class="text-[40px] font-extrabold tabular-nums leading-none">${fmt(mitjana)}</div><div class="text-[11px] uppercase tracking-wider t3 mt-1">mitjana</div></div>` : ''}
+            <div class="flex-1 min-w-0 space-y-1.5">
+              ${notesFinals.length ? `<div class="sensible text-[15px]"><b class="t-ok">✓ ${aprovats}</b> aprovat${aprovats === 1 ? '' : 's'} · <b class="t-ko">✕ ${suspesos}</b> ${suspesos === 1 ? 'suspès' : 'suspesos'}</div>` : '<div class="text-[15px] t3">Encara sense notes</div>'}
+              ${perItem.length ? `<button id="boto-estadistiques" onclick="resumObert = !resumObert; renderitzarResumSessio()" class="text-[14px] font-semibold t-accent">${resumObert ? 'Amagar les estadístiques ‹' : 'Veure ítems i estadístiques ›'}</button>` : ''}
             </div>
-            ${mitjana !== null ? `<div class="sensible text-right shrink-0"><div class="text-[32px] font-extrabold tabular-nums leading-none">${fmt(mitjana)}</div><div class="text-[11px] uppercase tracking-wider t3 mt-1">mitjana</div></div>` : ''}
           </div>
-          ${notesFinals.length ? `
-          <div class="sensible grid grid-cols-3 gap-2 text-center">
-            <div class="rounded-xl py-2 pill-ok"><div class="text-lg font-bold">${aprovats}</div><div class="text-[12px]">✓ aprovats</div></div>
-            <div class="rounded-xl py-2 pill-ko"><div class="text-lg font-bold">${notesFinals.length - aprovats}</div><div class="text-[12px]">✕ suspesos</div></div>
-            <div class="rounded-xl py-2" style="background:var(--soft)"><div class="text-lg font-bold tabular-nums">${fmt(Math.min(...notesFinals), 1)}–${fmt(Math.max(...notesFinals), 1)}</div><div class="text-[12px] t3">rang</div></div>
-          </div>` : ''}
-          ${perItem.length ? `
+          ${resumObert && notesFinals.length ? `
+          <div class="sensible flex gap-2 text-[14px]"><span class="rounded-lg px-2.5 py-1" style="background:var(--soft)">Rang <b class="tabular-nums">${fmt(Math.min(...notesFinals), 1)}–${fmt(Math.max(...notesFinals), 1)}</b></span></div>` : ''}
+          ${resumObert && perItem.length ? `
           <div class="sensible space-y-2.5">
             <div class="text-[13px] font-semibold t2">Ítems (del més fluix al més fort)</div>
             ${perItem.map((x, k) => `
@@ -2210,13 +2430,17 @@
                 <div class="barra mt-1" style="height:8px"><div style="width:${x.mitjana * 10}%"></div></div>
               </div>`).join('')}
           </div>` : ''}
-          <div class="grid grid-cols-4 gap-2">
-            ${accio('obrirModalCorreu()', 'Correu', '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>')}
-            ${accio('crearPdfSessio()', 'PDF', '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>')}
-            ${accio('descarregarCsvSessio()', 'CSV', '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>')}
-            ${accio('confirmarEsborrarSessio()', 'Esborrar', '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>', 'btn-perill')}
-          </div>
         </article>`;
+    }
+
+    // Línia curta de la fila (la resta de detalls surt al full de l'alumne)
+    function textFilaResultat(r) {
+      const parts = [];
+      if (r.grup) parts.push(`Grup ${esc(r.grup)}`);
+      if (r.origen === 'Manual') parts.push('<span class="t-manual font-semibold">nota manual</span>');
+      if (r.origen.indexOf('limitada') !== -1) parts.push('<span class="t-ko font-semibold">★ suspès</span>');
+      if (r.correuEnviat) parts.push(`<span title="Correu enviat ${esc(String(r.correuEnviat))}">${ICONES.correuPetit} enviat</span>`);
+      return parts.length ? `<span class="block text-[12px] t3 truncate">${parts.join(' · ')}</span>` : '';
     }
 
     function textEtiquetesResultat(r) {
@@ -2242,11 +2466,26 @@
       const cont = $('aval-alumnes');
       if (!sessioOberta) { cont.innerHTML = ''; return; }
       if (avalAlumnes === 'desconegut') {
-        cont.innerHTML = `<h2 class="titol-seccio">Autoavaluació i coavaluació</h2><p class="text-[14px] t2">Per fer-la servir cal actualitzar code.gs a Apps Script.</p>`;
+        cont.innerHTML = `<div class="font-semibold">Autoavaluació i coavaluació</div><p class="text-[14px] t2">Per fer-la servir cal actualitzar code.gs a Apps Script.</p>`;
         return;
       }
       const c = avalAlumnes;
       const teGrups = resultatsSessio.some(r => r.grup);
+      const eAv = estatAvalAlumnes;
+      const resumFila = !c ? 'Desactivada · toca per configurar-la'
+        : !c.obert ? 'Tancada'
+        : 'Oberta' + (eAv && eAv.alumnes.length && c.auto ? ` · ${eAv.alumnes.filter(a => a.auto).length}/${eAv.alumnes.length} autoavaluacions` : '');
+      const capFila = `
+        <button id="aval-alumnes-cap" onclick="avalObert = !avalObert; renderitzarAvalAlumnes()" class="w-full flex items-center gap-3 text-left" aria-expanded="${avalObert}">
+          <span class="icona-menu w-10 h-10 rounded-xl grid place-items-center shrink-0" style="background:var(--accent-soft);color:var(--accent-text)">${ICONES.alumnes}</span>
+          <span class="flex-1 min-w-0"><span class="block font-semibold">Autoavaluació i coavaluació</span><span class="block text-[13px] ${c && c.obert ? 't-ok' : 't3'}">${resumFila}</span></span>
+          <span class="t3 text-xl transition" style="${avalObert ? 'transform:rotate(90deg)' : ''}">›</span>
+        </button>`;
+      if (!avalObert) {
+        cont.innerHTML = capFila;
+        if (c && !eAv) carregarEstatAvalAlumnes();
+        return;
+      }
       const auto = c ? c.auto : true, co = c ? c.co : teGrups;
       const pesAuto = c ? c.pesAuto : 10, pesCo = c ? c.pesCo : 10;
       const estat = c ? (c.obert ? '<span class="etiqueta t-ok" style="background:var(--ok-bg)">OBERTA</span>' : '<span class="etiqueta t2" style="background:var(--soft2)">TANCADA</span>') : '';
@@ -2265,10 +2504,8 @@
               </div>`).join('')}</div></details>`;
       })() : '';
 
-      cont.innerHTML = `
-        <div class="flex justify-between items-center gap-2">
-          <h2 class="titol-seccio">Autoavaluació i coavaluació</h2>${estat}
-        </div>
+      cont.innerHTML = `${capFila}
+        <div class="flex justify-end">${estat}</div>
         ${!c ? `<p class="text-[14px] t2">Els alumnes s'avaluen a ells mateixos i/o als companys del seu grup amb els mateixos ítems. Cadascú rep per correu un enllaç i un codi personal.</p>` : ''}
         <div class="space-y-2">
           <label class="flex items-center gap-2 text-[15px]"><input type="checkbox" id="aa-auto" ${auto ? 'checked' : ''} onchange="actualitzarPesProfessor()"> Autoavaluació
@@ -2373,23 +2610,36 @@
         cont.innerHTML = '<p class="text-center t3 py-6">Sense alumnes.</p>';
         return;
       }
-      cont.innerHTML = resultatsSessio.map((r, idx) => {
-        const obert = idx === resultatObert;
-        const etiquetes = textEtiquetesResultat(r);
-        const fila = `
-          <button onclick="obrirResultat(${idx})" aria-expanded="${obert}" class="w-full flex items-center gap-3 px-4 py-3 text-left">
-            ${htmlAvatar(r, r.grup, 38)}
+      cont.innerHTML = resultatsSessio.map((r, idx) => `
+        <div><button onclick="obrirResultat(${idx})" class="w-full flex items-center gap-3 px-4 py-3.5 text-left">
+            ${htmlAvatar(r, r.grup, 40)}
             <span class="flex-1 min-w-0">
               <span class="block font-semibold text-[15px] truncate">${esc(r.cognoms)}, ${esc(r.nom)}</span>
-              ${etiquetes ? `<span class="block text-[12px] t3">${etiquetes}</span>` : ''}
+              ${textFilaResultat(r)}
             </span>
             ${htmlNota(r.notaFinal)}
-            <span class="t3 transition" style="${obert ? 'transform:rotate(90deg)' : ''}">›</span>
-          </button>`;
-        if (!obert) return `<div>${fila}</div>`;
+            <span class="t3 text-lg">›</span>
+          </button></div>`).join('');
+      renderitzarFullAlumne();
+    }
 
-        return `<div style="background:var(--field)">${fila}
-          <div class="px-4 pb-4 space-y-3">
+    // Detall d'un alumne de la sessió, en un full inferior
+    function renderitzarFullAlumne() {
+      const idx = resultatObert;
+      if (idx < 0 || !resultatsSessio[idx]) { tancarFull('full-alumne'); return; }
+      const r = resultatsSessio[idx];
+      const etiquetes = textEtiquetesResultat(r);
+      $('full-alumne-cos').innerHTML = `
+          <div class="flex items-center gap-3">
+            ${htmlAvatar(r, r.grup, 48)}
+            <div class="flex-1 min-w-0">
+              <div class="text-[18px] font-bold truncate">${esc(r.cognoms)}, ${esc(r.nom)}</div>
+              ${etiquetes ? `<div class="text-[12px] t3">${etiquetes}</div>` : ''}
+            </div>
+            ${htmlNota(r.notaFinal, 'gran')}
+            <button onclick="tancarFullAlumne()" class="t3 text-xl leading-none self-start" aria-label="Tancar">✕</button>
+          </div>
+          <div class="space-y-3">
             ${htmlItemsResultat(idx)}
             <div class="sensible flex items-center gap-2">
               <label for="resnota-${idx}" class="lbl !mb-0">Nota final</label>
@@ -2402,11 +2652,17 @@
             <textarea id="resobsindiv-${idx}" placeholder="Observacions individuals..." rows="2" aria-label="Observacions individuals" class="camp">${esc(r.observacioIndividual)}</textarea>
             <div class="grid grid-cols-4 gap-2">
               <button onclick="desarResultat(${idx})" class="btn btn-prim col-span-3">Desar</button>
-              <button onclick="obrirModalCorreu(${idx})" class="btn btn-accent" title="Enviar correu" aria-label="Enviar correu">${ICONES.correu}</button>
+              <button onclick="tancarFullAlumne(); obrirModalCorreu(${idx})" class="btn btn-accent" title="Enviar correu" aria-label="Enviar correu">${ICONES.correu}</button>
             </div>
             <button onclick="confirmarEsborrarResultat(${idx})" class="btn btn-perill w-full !py-2 text-[14px]">Esborrar el resultat d'aquest alumne</button>
-          </div></div>`;
-      }).join('');
+          </div>`;
+      obrirFull('full-alumne');
+    }
+
+    function tancarFullAlumne() {
+      resultatObert = -1;
+      edicioItems = null;
+      tancarFull('full-alumne');
     }
 
     function obrirResultat(idx) {
@@ -2577,6 +2833,8 @@
     }
 
     function tancarDetallSessio() {
+      mostrarCapSessio(null);
+      tancarFull('full-alumne');
       sessioOberta = null;
       resultatsSessio = [];
       criterisSessio = [];
@@ -2589,6 +2847,7 @@
       if (!confirm(`Esborrar el resultat de ${r.cognoms}, ${r.nom}? (L'historial per criteri es conservarà)`)) return;
       try {
         await api('eliminarResultat', Object.assign(paramsSessio(sessioOberta), { alumne: alumneRef(r) }));
+        tancarFullAlumne();
         obrirSessio(sessionsListades.indexOf(sessioOberta));
       } catch (err) {
         mostrarAvis('Error en esborrar: ' + err.message, 'error');
@@ -3319,6 +3578,7 @@ Salutacions.`;
         $(parts[k]).classList.toggle('hidden', k !== sub);
         $(pestanyes[k]).className = k === sub ? 'seg-tab' : '';
       });
+      if (vistaActual === 'configurar') $('cap-simple-titol').textContent = TITOLS_CONFIG[sub] || 'Configurar';
       if (sub === 'desd' && !desdCanvis) carregarDesdoblamentsClasse();
       if (sub === 'comentaris' && !comentarisCanvis) renderitzarComentarisConfig(true);
       if (sub === 'aparenca') aplicarTema();
@@ -3972,6 +4232,7 @@ Salutacions.`;
       const t = gravTemps(gravTempsActual());
       $('grav-temps').textContent = t;
       $('grav-fab-temps').textContent = t;
+      if ($('barra-micro-temps')) $('barra-micro-temps').textContent = t;
     }
 
     function gravPintarEstatGravacio() {
@@ -3985,7 +4246,7 @@ Salutacions.`;
       $('grav-estat').textContent = !on ? 'Toca per gravar. Es desa al mòbil encara que no hi hagi cobertura.'
         : gravRec.pausa ? 'En pausa' : 'Gravant. Toca per aturar i desar.';
       if (!on) { $('grav-temps').textContent = '00:00'; $('grav-nivell').style.width = '0'; }
-      const navBoto = document.querySelector('#pestanyes button[data-vista="gravar"]');
+      const navBoto = document.querySelector('#pestanyes button[data-vista="mes"]');
       if (navBoto) navBoto.classList.toggle('grav-actiu', on);
       if (on) $('grav-guio').open = true;
       renderitzarGuio();
@@ -3996,7 +4257,16 @@ Salutacions.`;
     function gravActualitzarFab() {
       const fab = $('grav-fab');
       if (!fab) return;
-      const visible = vistaActual !== 'gravar' && (!!gravRec || (vistaActual === 'avaluar' && estudiants.length > 0 && !clauEdicio));
+      // A Avaluar el micròfon és a la barra de baix; el botó flotant només surt a altres vistes mentre es grava
+      const ambBarra = vistaActual === 'avaluar' && estudiants.length > 0;
+      const micro = $('barra-micro');
+      if (micro) {
+        micro.classList.toggle('hidden', !ambBarra || (!!clauEdicio && !gravRec));
+        micro.classList.toggle('on', !!gravRec);
+        $('barra-micro-temps').classList.toggle('hidden', !gravRec);
+        micro.setAttribute('aria-label', gravRec ? 'Atura i desa la gravació' : 'Grava una observació');
+      }
+      const visible = vistaActual !== 'gravar' && !!gravRec && !ambBarra;
       fab.classList.toggle('hidden', !visible);
       fab.classList.toggle('on', !!gravRec);
       $('grav-fab-temps').classList.toggle('hidden', !gravRec);
@@ -4167,7 +4437,7 @@ Salutacions.`;
     async function renderitzarGravLlista() {
       try { gravItems = (await gravStore.all()).sort((a, b) => b.creatEn.localeCompare(a.creatEn)); } catch (e) { gravItems = []; }
       const pendents = gravItems.filter(i => i.estat !== 'fet').length;
-      const navBoto = document.querySelector('#pestanyes button[data-vista="gravar"]');
+      const navBoto = document.querySelector('#pestanyes button[data-vista="mes"]');
       if (navBoto) navBoto.title = pendents ? pendents + ' gravacions pendents de processar' : '';
       if (vistaActual !== 'gravar') return;
       $('grav-compte').textContent = gravItems.length;
@@ -4253,7 +4523,7 @@ Salutacions.`;
     }
 
     async function gravInicialitzar() {
-      $('grav-guio').open = llegirLocal(GRAV_GUIO_OBERT) !== false;
+      $('grav-guio').open = llegirLocal(GRAV_GUIO_OBERT) === true;
       $('grav-guio').addEventListener('toggle', () => { if (!gravRec) escriureLocal(GRAV_GUIO_OBERT, $('grav-guio').open); });
       window.addEventListener('online', () => { if (gravOpcions.auto) gravProcessar(true); gravSincronitzar(); renderitzarGravLlista(); });
       window.addEventListener('offline', () => renderitzarGravLlista());
@@ -4269,6 +4539,9 @@ Salutacions.`;
     $('curs').value = cursPerDefecte();
     $('importar-curs').value = cursPerDefecte();
     aplicarTema();
+    // Mode focus: per defecte al mòbil i la tauleta; a l'ordinador, la llista sencera
+    const focusDesat = llegirLocal(CLAU_MODE_FOCUS);
+    modeFocus = typeof focusDesat === 'boolean' ? focusDesat : !window.matchMedia('(min-width: 1024px)').matches;
     modeDiscret = llegirLocal(CLAU_DISCRET) === true;
     ordreLlista = llegirLocal(CLAU_ORDRE) === 'grups' ? 'grups' : 'cognoms';
     aplicarDiscret();
